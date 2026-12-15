@@ -1,0 +1,1763 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#4F46E5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Daily Paper Swipe</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <style>
+    :root {
+      --bg: #f7f6f2;
+      --surface: #ffffff;
+      --surface-soft: #f1efe9;
+      --ink: #18181b;
+      --muted: #64748b;
+      --border: #e5e2d9;
+      --accent: #4f46e5;
+      --accent-soft: #eef2ff;
+      --save: #10b981;
+      --save-soft: #ecfdf5;
+      --skip: #ef4444;
+      --skip-soft: #fef2f2;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --shadow: 0 14px 34px rgba(24, 24, 27, 0.08);
+      --radius: 22px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      overscroll-behavior: none;
+    }
+
+    .app-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: env(safe-area-inset-top, 12px) 16px env(safe-area-inset-bottom, 14px);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 2px 12px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+    }
+
+    .brand img {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+    }
+
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn:active { transform: scale(0.97); }
+
+    .screen {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+    }
+
+    .screen.active { display: flex; }
+
+    .home-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 12px;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .stat-box {
+      background: var(--surface-soft);
+      border-radius: 14px;
+      padding: 11px 13px;
+    }
+
+    .stat-box.wide {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stat-label {
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .stat-val {
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .badge.ok { background: var(--save-soft); color: #047857; }
+    .badge.warn { background: var(--warn-soft); color: #b45309; }
+    .badge.oa { background: #ecfeff; color: #0e7490; }
+    .badge.gm { background: #fef2f2; color: #be123c; }
+
+    .primary-btn {
+      width: 100%;
+      border: none;
+      border-radius: 16px;
+      padding: 16px 18px;
+      font-size: 1.02rem;
+      font-weight: 700;
+      background: var(--accent);
+      color: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(79, 70, 229, 0.25);
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .primary-btn:active { transform: scale(0.985); }
+    .primary-btn:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
+    .primary-btn.save-green { background: var(--save); box-shadow: 0 10px 24px rgba(16, 185, 129, 0.25); }
+
+    .deck-toolbar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-shrink: 0;
+    }
+
+    .tool-btn {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: 11px;
+      padding: 7px 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .tool-btn:active { transform: scale(0.97); }
+
+    .secondary-btn {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .resume-banner {
+      background: #eef2ff;
+      border: 1px solid #c7d2fe;
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+
+    .resume-banner h3 { margin: 0 0 6px; font-size: 0.95rem; color: #3730a3; }
+    .resume-banner p { margin: 0 0 10px; font-size: 0.84rem; color: #4338ca; }
+
+    /* Swipe Screen */
+    .deck-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-shrink: 0;
+    }
+
+    .progress-wrap {
+      flex: 1;
+      height: 7px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.2s ease;
+    }
+
+    .deck-banners {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 4px;
+      flex-shrink: 0;
+    }
+
+    .deck-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      margin: 4px 0 12px;
+    }
+
+    .swipe-card {
+      position: absolute;
+      inset: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      user-select: none;
+      touch-action: none;
+      will-change: transform;
+      overflow: hidden;
+    }
+
+    .swipe-card.under {
+      transform: scale(0.955) translateY(10px);
+      opacity: 0.72;
+      pointer-events: none;
+      box-shadow: 0 6px 18px rgba(24, 24, 27, 0.05);
+    }
+
+    .swipe-card.animating {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+
+    .stamp {
+      position: absolute;
+      top: 22px;
+      padding: 6px 14px;
+      border-radius: 10px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      border: 3px solid;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .stamp.save {
+      left: 20px;
+      color: var(--save);
+      border-color: var(--save);
+      background: rgba(236, 253, 245, 0.92);
+      transform: rotate(-10deg);
+    }
+
+    .stamp.skip {
+      right: 20px;
+      color: var(--skip);
+      border-color: var(--skip);
+      background: rgba(254, 242, 242, 0.92);
+      transform: rotate(10deg);
+    }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .paper-id {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--muted);
+      background: var(--surface-soft);
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+
+    .card-body {
+      flex: 1;
+      overflow-y: auto;
+      padding-right: 2px;
+      touch-action: pan-y;
+    }
+
+    .card-source {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 10px;
+      line-height: 1.35;
+    }
+
+    .card-title {
+      font-size: 1.24rem;
+      font-weight: 800;
+      line-height: 1.32;
+      letter-spacing: -0.015em;
+      margin: 0 0 14px;
+      color: var(--ink);
+    }
+
+    .card-summary {
+      font-size: 0.98rem;
+      line-height: 1.55;
+      color: #3f3f46;
+      margin: 0;
+    }
+
+    .note-box {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      flex-shrink: 0;
+    }
+
+    .note-input {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .note-input:focus { border-color: var(--accent); background: var(--surface); }
+
+    .actions-bar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 10px;
+      align-items: center;
+      flex-shrink: 0;
+      padding-top: 2px;
+    }
+
+    .act-btn {
+      border: none;
+      border-radius: 16px;
+      padding: 14px 12px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .act-btn:active { transform: scale(0.96); }
+    .act-skip { background: var(--skip-soft); color: #dc2626; border: 1px solid #fecaca; }
+    .act-save { background: var(--save-soft); color: #059669; border: 1px solid #a7f3d0; }
+    .act-undo { background: var(--surface); color: var(--muted); border: 1px solid var(--border); padding: 14px 16px; }
+    .act-undo:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Review Screen */
+    .review-list {
+      flex: 1;
+      overflow-y: auto;
+      min-height: 0;
+      margin: 10px 0 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .review-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .review-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .review-remove {
+      border: none;
+      background: var(--skip-soft);
+      color: #dc2626;
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 24, 27, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 430px;
+      background: var(--surface);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.22);
+      max-height: 90dvh;
+      overflow-y: auto;
+    }
+
+    .modal h2 { margin: 0 0 8px; font-size: 1.15rem; }
+
+    .field { margin-bottom: 14px; }
+
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .field input, .field select {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 0.94rem;
+      background: var(--surface-soft);
+      color: var(--ink);
+    }
+
+    /* Toast & Loading */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #18181b;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 100;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .loading-box { text-align: center; padding: 36px 20px; }
+
+    .spinner {
+      width: 38px;
+      height: 38px;
+      border: 4px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      margin: 0 auto 14px;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .muted-note { font-size: 0.83rem; color: var(--muted); line-height: 1.45; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img src="./icon.svg" alt="PaperSwipe" />
+        <span>PaperSwipe</span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button id="btnRefresh" class="icon-btn" type="button" title="Làm mới">↻</button>
+        <button id="btnSettings" class="icon-btn" type="button">⚙ Cài đặt</button>
+      </div>
+    </header>
+
+    <!-- SCREEN 1: HOME -->
+    <main id="screenHome" class="screen active">
+      <div id="resumeBanner" class="resume-banner" style="display:none;">
+        <h3 id="resumeHeading">Có phiên đang lướt dở</h3>
+        <p id="resumeText"></p>
+        <button id="btnResume" class="primary-btn" type="button" style="padding:12px;">Tiếp tục lướt</button>
+        <button id="btnLoadCloudDraft" class="secondary-btn" type="button" style="display:none; padding:10px; font-size:0.86rem;"></button>
+        <button id="btnDiscardDraft" class="secondary-btn" type="button" style="padding:9px; font-size:0.84rem;">Hủy phiên nháp này</button>
+      </div>
+
+      <div class="home-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+          <span style="font-weight:700; font-size:1rem;">Hàng đợi (JST)</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <span id="oaBadge" class="badge oa">OpenAlex</span>
+            <span id="geminiBadge" class="badge">Đang kiểm tra…</span>
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-box wide">
+            <div>
+              <div class="stat-label">Ngày gần nhất đã duyệt xong</div>
+              <div id="statLastDone" class="stat-val">—</div>
+            </div>
+            <span id="statLastCode" class="paper-id">—</span>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Hôm nay đã duyệt</div>
+            <div id="statTodayCount" class="stat-val">0 lượt</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Còn trong hàng đợi</div>
+            <div id="statPending" class="stat-val">— ngày</div>
+          </div>
+          <div class="stat-box wide" style="padding:10px 13px;">
+            <div>
+              <div class="stat-label" style="margin-bottom:2px;">Nguồn quét hiện tại</div>
+              <div id="statSourceMode" style="font-size:0.9rem; font-weight:700;">—</div>
+            </div>
+            <span id="statJournals" class="badge">— báo</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="homeActionBox" class="home-card">
+        <div class="stat-label" style="margin-bottom:6px;">Lượt scan tiếp theo trong queue</div>
+        <div id="nextQueueTitle" style="font-size:1.2rem; font-weight:800; margin-bottom:6px;">—</div>
+        <p id="nextQueueSub" class="muted-note" style="margin:0 0 16px;">Kết nối backend để kiểm tra ngày tiếp theo.</p>
+        <button id="btnScanNext" class="primary-btn" type="button" disabled>Scan ngày tiếp theo</button>
+      </div>
+
+      <div id="homeLoading" class="home-card loading-box" style="display:none;">
+        <div class="spinner"></div>
+        <div style="font-weight:700; margin-bottom:6px;" id="loadingTitle">Đang kéo OpenAlex & tóm tắt bài…</div>
+        <div class="muted-note">Thường mất 10–30 giây. Vui lòng giữ màn hình sáng.</div>
+      </div>
+    </main>
+
+    <!-- SCREEN 2: SWIPE DECK -->
+    <section id="screenSwipe" class="screen">
+      <div class="deck-header">
+        <button id="btnBackHome" class="icon-btn" type="button" style="padding:6px 10px;">← Thoát</button>
+        <div class="progress-wrap"><div id="progressFill" class="progress-fill"></div></div>
+        <span id="deckCounter" class="paper-id">0 / 0</span>
+        <span id="savedCounter" class="badge ok">Lưu: 0</span>
+      </div>
+
+      <div class="deck-toolbar">
+        <button id="btnMidSave" class="tool-btn" type="button">💾 Lưu giữa chừng</button>
+        <button id="btnShuffleDeck" class="tool-btn" type="button">🔀 Trộn ngẫu nhiên</button>
+      </div>
+
+      <div class="deck-banners">
+        <span id="fallbackBanner" class="badge warn" style="display:none;">Chế độ không AI (trích abstract)</span>
+        <span id="truncatedBanner" class="badge warn" style="display:none;">Ngày đầu tháng nhiều bài — đã giới hạn 200 bài OpenAlex</span>
+      </div>
+
+      <div id="deckStage" class="deck-stage"></div>
+
+      <div class="actions-bar">
+        <button id="btnSkip" class="act-btn act-skip" type="button">✕ Bỏ qua</button>
+        <button id="btnUndo" class="act-btn act-undo" type="button" disabled>↩ Undo</button>
+        <button id="btnSave" class="act-btn act-save" type="button">♥ Lưu</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: REVIEW & COMMIT -->
+    <section id="screenReview" class="screen">
+      <div class="home-card" style="padding:16px; margin-bottom:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h2 id="reviewHeading" style="margin:0; font-size:1.1rem;">Hoàn tất ngày —</h2>
+          <button id="btnReviewUndo" class="icon-btn" type="button" style="padding:6px 10px; font-size:0.82rem;">↩ Quay lại lướt</button>
+        </div>
+        <p id="reviewSummary" class="muted-note" style="margin:6px 0 0;"></p>
+      </div>
+
+      <div id="reviewList" class="review-list"></div>
+
+      <div id="commitBox" style="flex-shrink:0;">
+        <button id="btnCommit" class="primary-btn" type="button">Hoàn tất ngày</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- MID-SESSION SAVE MODAL -->
+  <div id="midSaveModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>Lưu tiến độ giữa chừng</h2>
+      <p id="midSaveSummary" style="margin:0 0 10px; font-weight:600; font-size:0.94rem;"></p>
+      <p class="muted-note" style="margin:0 0 16px;">Mỗi lần quẹt đều đã tự lưu trên máy này. Bạn có thể lưu tạm lên Google Sheet (tab ẩn <code>Session_Draft</code>) để đổi máy lướt tiếp, hoặc ghi ngay các bài đã chọn vào tab <code>Daily_Papers</code> mà không bị trùng.</p>
+      <button id="btnCloudSaveOnly" class="primary-btn" type="button" style="padding:13px; margin-bottom:10px;">☁ Lưu tạm lên Cloud &amp; Thoát</button>
+      <button id="btnCloudFlushSave" class="primary-btn save-green" type="button" style="padding:13px;">📥 Ghi ngay vào Sheet &amp; Lưu tạm</button>
+      <button id="btnCloseMidSave" class="secondary-btn" type="button">Quay lại lướt tiếp</button>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>Cài đặt kết nối & Nguồn quét</h2>
+      <p class="muted-note" style="margin-top:0;">URL và mã PIN chỉ lưu trên điện thoại này. Chế độ nguồn và số năm OpenAlex lưu trực tiếp vào tab <code>Queue_State</code> trên Sheet.</p>
+
+      <div class="field">
+        <label for="inpUrl">Apps Script Web App URL (/exec)</label>
+        <input id="inpUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+
+      <div class="field">
+        <label for="inpPin">Mã PIN cá nhân (APP_PIN)</label>
+        <input id="inpPin" type="password" inputmode="numeric" placeholder="Nhập mã PIN" />
+      </div>
+
+      <button id="btnSaveSettings" class="primary-btn" type="button" style="padding:13px;">Lưu & Kiểm tra kết nối</button>
+
+      <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
+
+      <div class="field">
+        <label for="selSourceMode">Chế độ nguồn quét</label>
+        <select id="selSourceMode">
+          <option value="openalex_and_gmail">OpenAlex (Journal_List) + Toàn bộ Gmail Paper</option>
+          <option value="openalex_and_scholar">OpenAlex (Journal_List) + Chỉ Google Scholar</option>
+          <option value="openalex_only">Chỉ OpenAlex (Journal_List) — Không đụng Gmail</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="inpLookback">Khung năm quét OpenAlex (mặc định 5 năm)</label>
+        <input id="inpLookback" type="number" min="1" max="10" value="5" />
+      </div>
+
+      <div class="field">
+        <label for="inpPointer">Ngày gần nhất đã duyệt xong (YYYY-MM-DD)</label>
+        <input id="inpPointer" type="date" />
+        <p class="muted-note" style="margin:6px 0 0;">Ví dụ: đặt <code>2026-12-08</code> để lượt scan tiếp theo là ngày <code>09/12</code>.</p>
+      </div>
+
+      <button id="btnApplySheetSettings" class="primary-btn" type="button" style="padding:13px; background:#0f172a;">Cập nhật cấu hình lên Google Sheet</button>
+      <button id="btnCloseSettings" class="secondary-btn" type="button">Đóng</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function() {
+      'use strict';
+
+      var STORAGE_CFG = 'paperSwipe_cfg_v1';
+      var STORAGE_DRAFT = 'paperSwipe_draft_v2';
+
+      var MODE_LABELS = {
+        openalex_only: 'Chỉ OpenAlex (0 đụng Gmail)',
+        openalex_and_scholar: 'OpenAlex + Chỉ Google Scholar',
+        openalex_and_gmail: 'OpenAlex + Toàn bộ Gmail Paper'
+      };
+
+      var state = {
+        cfg: loadCfg(),
+        serverStatus: null,
+        session: loadDraft()
+      };
+
+      var el = {
+        screenHome: document.getElementById('screenHome'),
+        screenSwipe: document.getElementById('screenSwipe'),
+        screenReview: document.getElementById('screenReview'),
+        btnRefresh: document.getElementById('btnRefresh'),
+        btnSettings: document.getElementById('btnSettings'),
+        resumeBanner: document.getElementById('resumeBanner'),
+        resumeHeading: document.getElementById('resumeHeading'),
+        resumeText: document.getElementById('resumeText'),
+        btnResume: document.getElementById('btnResume'),
+        btnLoadCloudDraft: document.getElementById('btnLoadCloudDraft'),
+        btnDiscardDraft: document.getElementById('btnDiscardDraft'),
+        oaBadge: document.getElementById('oaBadge'),
+        geminiBadge: document.getElementById('geminiBadge'),
+        statLastDone: document.getElementById('statLastDone'),
+        statLastCode: document.getElementById('statLastCode'),
+        statTodayCount: document.getElementById('statTodayCount'),
+        statPending: document.getElementById('statPending'),
+        statSourceMode: document.getElementById('statSourceMode'),
+        statJournals: document.getElementById('statJournals'),
+        homeActionBox: document.getElementById('homeActionBox'),
+        homeLoading: document.getElementById('homeLoading'),
+        loadingTitle: document.getElementById('loadingTitle'),
+        nextQueueTitle: document.getElementById('nextQueueTitle'),
+        nextQueueSub: document.getElementById('nextQueueSub'),
+        btnScanNext: document.getElementById('btnScanNext'),
+        btnBackHome: document.getElementById('btnBackHome'),
+        btnMidSave: document.getElementById('btnMidSave'),
+        btnShuffleDeck: document.getElementById('btnShuffleDeck'),
+        midSaveModal: document.getElementById('midSaveModal'),
+        midSaveSummary: document.getElementById('midSaveSummary'),
+        btnCloudSaveOnly: document.getElementById('btnCloudSaveOnly'),
+        btnCloudFlushSave: document.getElementById('btnCloudFlushSave'),
+        btnCloseMidSave: document.getElementById('btnCloseMidSave'),
+        progressFill: document.getElementById('progressFill'),
+        deckCounter: document.getElementById('deckCounter'),
+        savedCounter: document.getElementById('savedCounter'),
+        fallbackBanner: document.getElementById('fallbackBanner'),
+        truncatedBanner: document.getElementById('truncatedBanner'),
+        deckStage: document.getElementById('deckStage'),
+        btnSkip: document.getElementById('btnSkip'),
+        btnUndo: document.getElementById('btnUndo'),
+        btnSave: document.getElementById('btnSave'),
+        reviewHeading: document.getElementById('reviewHeading'),
+        reviewSummary: document.getElementById('reviewSummary'),
+        reviewList: document.getElementById('reviewList'),
+        btnReviewUndo: document.getElementById('btnReviewUndo'),
+        btnCommit: document.getElementById('btnCommit'),
+        settingsModal: document.getElementById('settingsModal'),
+        inpUrl: document.getElementById('inpUrl'),
+        inpPin: document.getElementById('inpPin'),
+        btnSaveSettings: document.getElementById('btnSaveSettings'),
+        selSourceMode: document.getElementById('selSourceMode'),
+        inpLookback: document.getElementById('inpLookback'),
+        inpPointer: document.getElementById('inpPointer'),
+        btnApplySheetSettings: document.getElementById('btnApplySheetSettings'),
+        btnCloseSettings: document.getElementById('btnCloseSettings'),
+        toast: document.getElementById('toast')
+      };
+
+      function loadCfg() {
+        try {
+          var raw = localStorage.getItem(STORAGE_CFG);
+          return raw ? JSON.parse(raw) : { url: '', pin: '' };
+        } catch (e) {
+          return { url: '', pin: '' };
+        }
+      }
+
+      function saveCfg(cfg) {
+        state.cfg = cfg;
+        localStorage.setItem(STORAGE_CFG, JSON.stringify(cfg));
+      }
+
+      function loadDraft() {
+        try {
+          var raw = localStorage.getItem(STORAGE_DRAFT);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function saveDraft(sess) {
+        state.session = sess;
+        if (sess) {
+          localStorage.setItem(STORAGE_DRAFT, JSON.stringify(sess));
+        } else {
+          localStorage.removeItem(STORAGE_DRAFT);
+        }
+      }
+
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(function() {
+          el.toast.classList.remove('show');
+        }, 3000);
+      }
+
+      function showScreen(name) {
+        el.screenHome.classList.remove('active');
+        el.screenSwipe.classList.remove('active');
+        el.screenReview.classList.remove('active');
+        if (name === 'home') el.screenHome.classList.add('active');
+        if (name === 'swipe') el.screenSwipe.classList.add('active');
+        if (name === 'review') el.screenReview.classList.add('active');
+      }
+
+      function fmtDateVi(ymd) {
+        if (!ymd || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return ymd || '—';
+        var p = ymd.split('-');
+        return p[2] + '/' + p[1] + '/' + p[0];
+      }
+
+      function escapeHtml(s) {
+        return String(s || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      async function apiCall(action, extra) {
+        if (!state.cfg.url || !state.cfg.pin) {
+          openSettings();
+          throw new Error('Vui lòng nhập URL Apps Script và mã PIN.');
+        }
+        var payload = Object.assign({ action: action, pin: state.cfg.pin }, extra || {});
+        var resp = await fetch(state.cfg.url, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        var data = await resp.json();
+        if (!data || !data.ok) {
+          throw new Error((data && data.message) || 'Lỗi không xác định từ backend.');
+        }
+        return data;
+      }
+
+      /* ---------------- Home & Status ---------------- */
+
+      async function refreshStatus() {
+        renderDraftBanner();
+        if (!state.cfg.url || !state.cfg.pin) {
+          el.geminiBadge.textContent = 'Chưa kết nối';
+          el.geminiBadge.className = 'badge warn';
+          el.btnScanNext.disabled = true;
+          openSettings();
+          return;
+        }
+        try {
+          el.geminiBadge.textContent = 'Đang đồng bộ…';
+          var st = await apiCall('status');
+          state.serverStatus = st;
+          renderHomeStatus(st);
+        } catch (err) {
+          el.geminiBadge.textContent = 'Lỗi kết nối';
+          el.geminiBadge.className = 'badge warn';
+          el.btnScanNext.disabled = true;
+          showToast(err.message);
+        }
+      }
+
+      function renderHomeStatus(st) {
+        el.statLastDone.textContent = fmtDateVi(st.last_completed_date);
+        el.statLastCode.textContent = st.last_completed_code;
+        el.statTodayCount.textContent = st.scans_completed_today + ' lượt';
+        el.statPending.textContent = st.pending_days_count + ' ngày';
+        el.statSourceMode.textContent = (MODE_LABELS[st.source_mode] || st.source_mode) + ' (' + (st.openalex_lookback_years || 5) + ' năm)';
+        el.statJournals.textContent = (st.active_journal_count || 0) + ' báo bật';
+
+        el.inpPointer.value = st.last_completed_date;
+        el.selSourceMode.value = st.source_mode || 'openalex_and_gmail';
+        el.inpLookback.value = st.openalex_lookback_years || 5;
+
+        el.oaBadge.textContent = st.has_openalex_key ? 'OpenAlex Key OK' : 'OpenAlex Free';
+        el.oaBadge.className = st.has_openalex_key ? 'badge oa' : 'badge warn';
+
+        if (st.has_gemini_key) {
+          el.geminiBadge.textContent = 'Gemini AI sẵn sàng';
+          el.geminiBadge.className = 'badge ok';
+        } else {
+          el.geminiBadge.textContent = 'Không AI (Abstract)';
+          el.geminiBadge.className = 'badge warn';
+        }
+
+        syncScanButtonState();
+        renderDraftBanner();
+      }
+
+      function hasActiveDraft() {
+        var s = state.session;
+        var hasLocal = Boolean(s && Array.isArray(s.cards) && s.cards.length > 0);
+        var hasCloud = Boolean(state.serverStatus && state.serverStatus.cloud_draft);
+        return hasLocal || hasCloud;
+      }
+
+      function syncScanButtonState() {
+        var st = state.serverStatus;
+        if (!st) {
+          el.btnScanNext.disabled = true;
+          return;
+        }
+        if (hasActiveDraft()) {
+          el.nextQueueTitle.textContent = st.is_caught_up
+            ? 'Đã đuổi kịp hôm nay!'
+            : 'Ngày ' + fmtDateVi(st.next_queue_date) + ' (Mã ' + st.next_extraction_code + ')';
+          el.nextQueueSub.textContent = 'Đang có phiên lướt dở ở trên. Hãy bấm "Tiếp tục lướt" để hoàn tất, hoặc "Hủy phiên nháp này" nếu muốn scan lại từ đầu.';
+          el.btnScanNext.textContent = 'Hoàn tất phiên đang lướt dở trước';
+          el.btnScanNext.disabled = true;
+          return;
+        }
+        if (st.is_caught_up) {
+          el.nextQueueTitle.textContent = 'Đã đuổi kịp hôm nay!';
+          el.nextQueueSub.textContent = 'Mốc gần nhất (' + fmtDateVi(st.last_completed_date) + ') đã bằng ngày hôm nay (JST). Hẹn bạn ngày mai nhé.';
+          el.btnScanNext.textContent = 'Đã hoàn thành hôm nay';
+          el.btnScanNext.disabled = true;
+        } else {
+          el.nextQueueTitle.textContent = 'Ngày ' + fmtDateVi(st.next_queue_date) + ' (Mã ' + st.next_extraction_code + ')';
+          var yrs = st.openalex_lookback_years || 5;
+          var startYr = Number(st.next_target_email_date.slice(0, 4)) - yrs + 1;
+          el.nextQueueSub.textContent = 'Kéo bài ngày ' + fmtDateVi(st.next_target_email_date) + ' trong khung ' + yrs + ' năm (' + startYr + '–' + st.next_target_email_date.slice(0, 4) + ') theo ' + (MODE_LABELS[st.source_mode] || st.source_mode) + '.';
+          el.btnScanNext.textContent = 'Scan ngày tiếp theo (' + st.next_queue_date.slice(8, 10) + '/' + st.next_queue_date.slice(5, 7) + ')';
+          el.btnScanNext.disabled = false;
+        }
+      }
+
+      function shuffleAndSpreadBySource(arr) {
+        var list = Array.isArray(arr) ? arr.slice() : [];
+        for (var i = list.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var tmp = list[i];
+          list[i] = list[j];
+          list[j] = tmp;
+        }
+        if (list.length <= 2) return list;
+
+        function normSource(item) {
+          return item && item.source ? String(item.source).trim().toLowerCase() : '';
+        }
+
+        for (var k = 1; k < list.length; k++) {
+          var curSrc = normSource(list[k]);
+          var prevSrc = normSource(list[k - 1]);
+          if (!curSrc || curSrc !== prevSrc) continue;
+
+          var swapped = false;
+          for (var m = k + 1; m < list.length; m++) {
+            if (normSource(list[m]) !== curSrc) {
+              var tmpFwd = list[k];
+              list[k] = list[m];
+              list[m] = tmpFwd;
+              swapped = true;
+              break;
+            }
+          }
+
+          if (!swapped) {
+            for (var p = 0; p <= k - 2; p++) {
+              var pSrc = normSource(list[p]);
+              var pPrevSrc = p > 0 ? normSource(list[p - 1]) : '';
+              var pNextSrc = normSource(list[p + 1]);
+              if (pSrc !== curSrc && pPrevSrc !== curSrc && pNextSrc !== curSrc) {
+                var tmpBack = list[k];
+                list[k] = list[p];
+                list[p] = tmpBack;
+                break;
+              }
+            }
+          }
+        }
+        return list;
+      }
+
+      function countSavedBreakdown(savedArr) {
+        var list = Array.isArray(savedArr) ? savedArr : [];
+        var flushed = 0;
+        for (var i = 0; i < list.length; i++) {
+          if (list[i] && list[i].flushed) flushed++;
+        }
+        return {
+          total: list.length,
+          flushed: flushed,
+          pending: list.length - flushed
+        };
+      }
+
+      function flushActiveNoteToSession() {
+        var s = state.session;
+        if (!s || !Array.isArray(s.cards) || s.index >= s.cards.length) return;
+        var noteInp = document.getElementById('activeNoteInput');
+        if (noteInp) {
+          s.cards[s.index]._draftNote = noteInp.value;
+          saveDraft(s);
+        }
+      }
+
+      function renderDraftBanner() {
+        var s = state.session;
+        var hasLocal = Boolean(s && Array.isArray(s.cards) && s.cards.length > 0);
+        var cd = state.serverStatus && state.serverStatus.cloud_draft ? state.serverStatus.cloud_draft : null;
+
+        if (hasLocal) {
+          var remaining = Math.max(0, s.cards.length - s.index);
+          var counts = countSavedBreakdown(s.saved);
+          el.resumeBanner.style.display = 'block';
+          el.resumeHeading.textContent = 'Có phiên đang lướt dở';
+          var txt = 'Ngày ' + fmtDateVi(s.queue_date) + ' (mã ' + s.extraction_code + ') — đã lướt ' + s.index + '/' + s.cards.length + ' thẻ (còn ' + remaining + '), đã chọn lưu ' + counts.total + ' bài';
+          if (counts.flushed > 0) txt += ' (đã ghi Sheet ' + counts.flushed + ' bài)';
+          el.resumeText.textContent = txt + '.';
+          el.btnResume.textContent = 'Tiếp tục lướt';
+          el.btnResume.dataset.mode = 'local';
+
+          if (cd && (cd.queue_date !== s.queue_date || cd.index > s.index)) {
+            el.btnLoadCloudDraft.style.display = 'block';
+            el.btnLoadCloudDraft.textContent = '☁ Tải bản lưu mới hơn từ Cloud (' + cd.index + '/' + cd.total_cards + ')';
+          } else {
+            el.btnLoadCloudDraft.style.display = 'none';
+          }
+        } else if (cd) {
+          var cdRemaining = Math.max(0, cd.total_cards - cd.index);
+          el.resumeBanner.style.display = 'block';
+          el.resumeHeading.textContent = '☁ Có phiên lưu tạm trên Cloud';
+          var cdTxt = 'Ngày ' + fmtDateVi(cd.queue_date) + ' (mã ' + cd.extraction_code + ') — đã lướt ' + cd.index + '/' + cd.total_cards + ' thẻ (còn ' + cdRemaining + '), đã chọn lưu ' + cd.saved_count + ' bài';
+          if (cd.flushed_count > 0) cdTxt += ' (đã ghi Sheet ' + cd.flushed_count + ' bài)';
+          if (cd.updated_at_jst) cdTxt += ' • Lưu lúc ' + cd.updated_at_jst + ' JST';
+          el.resumeText.textContent = cdTxt + '.';
+          el.btnResume.textContent = '☁ Tải & Tiếp tục lướt';
+          el.btnResume.dataset.mode = 'cloud';
+          el.btnLoadCloudDraft.style.display = 'none';
+        } else {
+          el.resumeBanner.style.display = 'none';
+          el.btnLoadCloudDraft.style.display = 'none';
+        }
+        syncScanButtonState();
+      }
+
+      async function loadCloudDraft() {
+        el.btnResume.disabled = true;
+        el.btnLoadCloudDraft.disabled = true;
+        try {
+          var res = await apiCall('load_draft');
+          saveDraft(res.session);
+          if (res.status) state.serverStatus = res.status;
+          renderDraftBanner();
+          openSwipeDeck();
+          showToast('Đã tải phiên lưu tạm từ Cloud!');
+        } catch (err) {
+          showToast(err.message);
+        } finally {
+          el.btnResume.disabled = false;
+          el.btnLoadCloudDraft.disabled = false;
+        }
+      }
+
+      async function discardDraft() {
+        var hasLocal = Boolean(state.session && Array.isArray(state.session.cards) && state.session.cards.length > 0);
+        var hasCloud = Boolean(state.serverStatus && state.serverStatus.cloud_draft);
+        if (!hasLocal && !hasCloud) return;
+        if (!confirm('Xóa phiên nháp hiện tại? (Các bài đã ghi lên Sheet sẽ vẫn giữ nguyên)')) return;
+        saveDraft(null);
+        if (state.cfg.url && state.cfg.pin) {
+          try {
+            var res = await apiCall('clear_draft');
+            if (res.status) state.serverStatus = res.status;
+          } catch (err) {
+            showToast('Đã xóa bản nháp trên máy (' + err.message + ')');
+          }
+        }
+        renderDraftBanner();
+        showToast('Đã hủy phiên nháp.');
+      }
+
+      async function startScanNext() {
+        if (hasActiveDraft()) {
+          showToast('Hãy hoàn tất hoặc hủy phiên đang lướt dở trước khi scan tiếp.');
+          syncScanButtonState();
+          return;
+        }
+
+        el.homeActionBox.style.display = 'none';
+        el.homeLoading.style.display = 'block';
+        el.loadingTitle.textContent = 'Đang kéo OpenAlex & tóm tắt bài…';
+        try {
+          var res = await apiCall('scan_next');
+          if (res.caught_up) {
+            state.serverStatus = res.status;
+            renderHomeStatus(res.status);
+            showToast('Đã hoàn thành tới hôm nay rồi!');
+            return;
+          }
+          var cards = Array.isArray(res.cards) ? res.cards : [];
+          if (!res.shuffled && cards.length > 1) {
+            cards = shuffleAndSpreadBySource(cards);
+          }
+          var sess = {
+            queue_date: res.queue_date,
+            extraction_code: res.extraction_code,
+            target_email_date: res.target_email_date,
+            source_mode: res.source_mode,
+            openalex_lookback_years: res.openalex_lookback_years,
+            openalex_truncated: Boolean(res.openalex_truncated),
+            counts: res.counts || {},
+            all_scanned_message_ids: res.all_scanned_message_ids || [],
+            ai_used: res.ai_used,
+            fallback_reason: res.fallback_reason || '',
+            cards: cards,
+            index: 0,
+            saved: [],
+            history: []
+          };
+          saveDraft(sess);
+          if (res.auto_resolved_journals > 0) {
+            showToast('Đã tự tìm được OpenAlex ID cho ' + res.auto_resolved_journals + ' báo mới thêm!');
+          }
+          if (sess.cards.length === 0) {
+            openReview();
+          } else {
+            openSwipeDeck();
+          }
+        } catch (err) {
+          showToast(err.message);
+        } finally {
+          el.homeLoading.style.display = 'none';
+          el.homeActionBox.style.display = 'block';
+          renderDraftBanner();
+        }
+      }
+
+      /* ---------------- Swipe Deck ---------------- */
+
+      function openSwipeDeck() {
+        if (!state.session) return;
+        if (state.session.index >= state.session.cards.length) {
+          openReview();
+          return;
+        }
+        showScreen('swipe');
+        renderDeck();
+      }
+
+      function renderDeck() {
+        var s = state.session;
+        var total = s.cards.length;
+        var idx = s.index;
+
+        if (idx >= total) {
+          openReview();
+          return;
+        }
+
+        el.deckCounter.textContent = (idx + 1) + ' / ' + total;
+        el.savedCounter.textContent = 'Lưu: ' + s.saved.length;
+        el.progressFill.style.width = Math.round((idx / total) * 100) + '%';
+        el.btnUndo.disabled = s.history.length === 0;
+        el.fallbackBanner.style.display = s.ai_used ? 'none' : 'inline-flex';
+        if (!s.ai_used && s.fallback_reason) {
+          el.fallbackBanner.title = s.fallback_reason;
+        }
+        el.truncatedBanner.style.display = s.openalex_truncated ? 'inline-flex' : 'none';
+
+        el.deckStage.innerHTML = '';
+
+        if (idx + 1 < total) {
+          var nextEl = buildCardEl(s.cards[idx + 1], true);
+          el.deckStage.appendChild(nextEl);
+        }
+
+        var topEl = buildCardEl(s.cards[idx], false);
+        attachDragHandlers(topEl);
+        el.deckStage.appendChild(topEl);
+      }
+
+      function originBadgeClass(origin) {
+        if (!origin) return 'badge oa';
+        if (origin.indexOf('Gmail') !== -1 && origin.indexOf('OpenAlex') === -1) return 'badge gm';
+        if (origin.indexOf('+') !== -1) return 'badge';
+        return 'badge oa';
+      }
+
+      function buildCardEl(card, isUnder) {
+        var div = document.createElement('div');
+        div.className = 'swipe-card' + (isUnder ? ' under' : '');
+        var originLabel = card.origin || 'OpenAlex';
+        div.innerHTML =
+          '<div class="stamp save">LƯU</div>' +
+          '<div class="stamp skip">BỎ QUA</div>' +
+          '<div class="card-meta">' +
+            '<span class="paper-id">' + escapeHtml(card.paper_id) + '</span>' +
+            '<div style="display:flex; gap:6px; align-items:center;">' +
+              '<span class="' + originBadgeClass(originLabel) + '">' + escapeHtml(originLabel) + '</span>' +
+              '<span class="badge">' + escapeHtml(card.year || '') + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="card-body">' +
+            '<div class="card-source">' + escapeHtml(card.source) + '</div>' +
+            '<h2 class="card-title">' + escapeHtml(card.title) + '</h2>' +
+            '<p class="card-summary">' + escapeHtml(card.summary) + '</p>' +
+          '</div>' +
+          (isUnder ? '' :
+            '<div class="note-box">' +
+              '<input id="activeNoteInput" class="note-input" type="text" placeholder="Ghi chú nhanh (tuỳ chọn, vd: đọc kỹ phương pháp)…" value="' + escapeHtml(card._draftNote || '') + '" />' +
+            '</div>');
+
+        if (!isUnder) {
+          var noteInp = div.querySelector('#activeNoteInput');
+          if (noteInp) {
+            noteInp.addEventListener('pointerdown', function(ev) { ev.stopPropagation(); });
+            noteInp.addEventListener('input', function(ev) {
+              card._draftNote = ev.target.value;
+              saveDraft(state.session);
+            });
+          }
+        }
+        return div;
+      }
+
+      function attachDragHandlers(cardEl) {
+        var startX = 0;
+        var startY = 0;
+        var dx = 0;
+        var dy = 0;
+        var dragging = false;
+        var axis = '';
+        var stampSave = cardEl.querySelector('.stamp.save');
+        var stampSkip = cardEl.querySelector('.stamp.skip');
+
+        cardEl.addEventListener('pointerdown', function(ev) {
+          if (ev.target && ev.target.tagName === 'INPUT') return;
+          startX = ev.clientX;
+          startY = ev.clientY;
+          dx = 0;
+          dy = 0;
+          axis = '';
+          dragging = true;
+          cardEl.classList.remove('animating');
+          cardEl.setPointerCapture(ev.pointerId);
+        });
+
+        cardEl.addEventListener('pointermove', function(ev) {
+          if (!dragging) return;
+          dx = ev.clientX - startX;
+          dy = ev.clientY - startY;
+          if (!axis) {
+            if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+              axis = 'x';
+            } else if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) {
+              axis = 'y';
+            } else {
+              return;
+            }
+          }
+          if (axis !== 'x') return;
+
+          var rot = dx * 0.045;
+          cardEl.style.transform = 'translate3d(' + dx + 'px, ' + (dy * 0.2) + 'px, 0) rotate(' + rot + 'deg)';
+          var ratio = Math.min(1, Math.abs(dx) / 95);
+          if (dx > 12) {
+            stampSave.style.opacity = ratio;
+            stampSkip.style.opacity = 0;
+          } else if (dx < -12) {
+            stampSkip.style.opacity = ratio;
+            stampSave.style.opacity = 0;
+          } else {
+            stampSave.style.opacity = 0;
+            stampSkip.style.opacity = 0;
+          }
+        });
+
+        function finishDrag() {
+          if (!dragging) return;
+          dragging = false;
+          if (axis !== 'x') {
+            cardEl.classList.add('animating');
+            cardEl.style.transform = '';
+            return;
+          }
+          var threshold = Math.min(105, cardEl.offsetWidth * 0.28);
+          if (dx > threshold) {
+            flingCard(cardEl, 'save');
+          } else if (dx < -threshold) {
+            flingCard(cardEl, 'skip');
+          } else {
+            cardEl.classList.add('animating');
+            cardEl.style.transform = '';
+            stampSave.style.opacity = 0;
+            stampSkip.style.opacity = 0;
+          }
+        }
+
+        cardEl.addEventListener('pointerup', finishDrag);
+        cardEl.addEventListener('pointercancel', finishDrag);
+      }
+
+      function flingCard(cardEl, decision) {
+        var outX = decision === 'save' ? window.innerWidth + 180 : -(window.innerWidth + 180);
+        var rot = decision === 'save' ? 18 : -18;
+        cardEl.classList.add('animating');
+        cardEl.style.transform = 'translate3d(' + outX + 'px, 24px, 0) rotate(' + rot + 'deg)';
+        cardEl.style.opacity = '0';
+        setTimeout(function() {
+          commitSwipeDecision(decision);
+        }, 180);
+      }
+
+      function triggerButtonSwipe(decision) {
+        var topCard = el.deckStage.querySelector('.swipe-card:not(.under)');
+        if (!topCard) return;
+        var stamp = topCard.querySelector(decision === 'save' ? '.stamp.save' : '.stamp.skip');
+        if (stamp) stamp.style.opacity = 1;
+        flingCard(topCard, decision);
+      }
+
+      function commitSwipeDecision(decision) {
+        var s = state.session;
+        if (!s || s.index >= s.cards.length) return;
+        var card = s.cards[s.index];
+        var noteInp = document.getElementById('activeNoteInput');
+        var noteText = noteInp ? noteInp.value.trim() : (card._draftNote || '').trim();
+        card._draftNote = noteText;
+
+        if (decision === 'save') {
+          s.saved.push({
+            paper_id: card.paper_id,
+            title: card.title,
+            source: card.source,
+            summary: card.summary,
+            note: noteText,
+            flushed: false
+          });
+        }
+        s.history.push({ index: s.index, decision: decision, paper_id: card.paper_id });
+        s.index += 1;
+        saveDraft(s);
+        renderDeck();
+      }
+
+      function undoSwipe() {
+        var s = state.session;
+        if (!s || s.history.length === 0) return;
+        var last = s.history[s.history.length - 1];
+        var savedIdx = -1;
+        if (last.decision === 'save' && s.saved.length > 0) {
+          for (var i = s.saved.length - 1; i >= 0; i--) {
+            if (last.paper_id && s.saved[i].paper_id === last.paper_id) {
+              savedIdx = i;
+              break;
+            }
+          }
+          if (savedIdx === -1) savedIdx = s.saved.length - 1;
+          if (s.saved[savedIdx] && s.saved[savedIdx].flushed) {
+            showToast('Bài trước đã ghi lên Google Sheet nên không thể Undo.');
+            return;
+          }
+        }
+
+        s.history.pop();
+        if (savedIdx !== -1) {
+          s.saved.splice(savedIdx, 1);
+        }
+        s.index = last.index;
+        saveDraft(s);
+        openSwipeDeck();
+      }
+
+      function shuffleRemainingCards() {
+        var s = state.session;
+        if (!s || !Array.isArray(s.cards)) return;
+        var remaining = s.cards.slice(s.index);
+        if (remaining.length <= 1) {
+          showToast('Chỉ còn 1 thẻ, không cần trộn.');
+          return;
+        }
+        flushActiveNoteToSession();
+        var shuffled = shuffleAndSpreadBySource(remaining);
+        if (s.index > 0) {
+          var prevSrc = String(s.cards[s.index - 1].source || '').trim().toLowerCase();
+          var firstSrc = String(shuffled[0].source || '').trim().toLowerCase();
+          if (prevSrc && firstSrc === prevSrc) {
+            for (var i = 1; i < shuffled.length; i++) {
+              var candSrc = String(shuffled[i].source || '').trim().toLowerCase();
+              if (candSrc !== prevSrc) {
+                var tmp = shuffled[0];
+                shuffled[0] = shuffled[i];
+                shuffled[i] = tmp;
+                break;
+              }
+            }
+          }
+        }
+        s.cards.splice.apply(s.cards, [s.index, remaining.length].concat(shuffled));
+        saveDraft(s);
+        renderDeck();
+        showToast('Đã trộn ngẫu nhiên ' + remaining.length + ' thẻ còn lại!');
+      }
+
+      function openMidSaveModal() {
+        var s = state.session;
+        if (!s) return;
+        flushActiveNoteToSession();
+        var counts = countSavedBreakdown(s.saved);
+        el.midSaveSummary.textContent = 'Ngày ' + fmtDateVi(s.queue_date) + ' • Đã lướt ' + s.index + '/' + s.cards.length + ' thẻ • Đang chọn lưu ' + counts.total + ' bài' + (counts.flushed > 0 ? ' (đã ghi Sheet ' + counts.flushed + ' bài).' : '.');
+        if (counts.pending > 0) {
+          el.btnCloudFlushSave.disabled = false;
+          el.btnCloudFlushSave.style.display = 'block';
+          el.btnCloudFlushSave.textContent = '📥 Ghi ngay ' + counts.pending + ' bài vào Sheet & Lưu tạm';
+        } else {
+          el.btnCloudFlushSave.style.display = 'none';
+        }
+        el.midSaveModal.classList.add('open');
+      }
+
+      function closeMidSaveModal() {
+        el.midSaveModal.classList.remove('open');
+      }
+
+      async function performMidSave(flushToSheet) {
+        var s = state.session;
+        if (!s) return;
+        flushActiveNoteToSession();
+        el.btnCloudSaveOnly.disabled = true;
+        el.btnCloudFlushSave.disabled = true;
+        el.btnCloudSaveOnly.textContent = 'Đang lưu…';
+        el.btnCloudFlushSave.textContent = 'Đang ghi Sheet…';
+        try {
+          var res = await apiCall('save_progress', {
+            session: s,
+            flush_to_sheet: Boolean(flushToSheet)
+          });
+          saveDraft(res.session);
+          if (res.status) {
+            state.serverStatus = res.status;
+            renderHomeStatus(res.status);
+          }
+          closeMidSaveModal();
+          showScreen('home');
+          renderDraftBanner();
+          if (flushToSheet) {
+            showToast('Đã ghi ' + res.flushed_count + ' bài lên Sheet & lưu tạm tiến độ!');
+          } else {
+            showToast('Đã lưu tạm tiến độ lên Cloud (thẻ ' + res.session.index + '/' + res.session.cards.length + ')!');
+          }
+        } catch (err) {
+          showToast(err.message);
+        } finally {
+          el.btnCloudSaveOnly.disabled = false;
+          el.btnCloudFlushSave.disabled = false;
+          el.btnCloudSaveOnly.textContent = '☁ Lưu tạm lên Cloud & Thoát';
+          var latestPending = state.session ? countSavedBreakdown(state.session.saved).pending : 0;
+          el.btnCloudFlushSave.textContent = latestPending > 0
+            ? '📥 Ghi ngay ' + latestPending + ' bài vào Sheet & Lưu tạm'
+            : '📥 Ghi ngay vào Sheet & Lưu tạm';
+        }
+      }
+
+      /* ---------------- Review & Commit ---------------- */
+
+      function openReview() {
+        var s = state.session;
+        if (!s) return;
+        showScreen('review');
+
+        var counts = countSavedBreakdown(s.saved);
+        el.reviewHeading.textContent = 'Hoàn tất ngày ' + fmtDateVi(s.queue_date) + ' (' + s.extraction_code + ')';
+        var skippedCount = Math.max(0, s.cards.length - s.saved.length);
+        var emailCount = s.all_scanned_message_ids ? s.all_scanned_message_ids.length : 0;
+        var oaCnt = (s.counts && s.counts.openalex_articles) || 0;
+        var gmCnt = (s.counts && s.counts.gmail_articles) || 0;
+
+        var summaryParts = [
+          'Lưu ' + counts.total + (counts.flushed > 0 ? ' (đã ghi ' + counts.flushed + ', chờ ghi ' + counts.pending + ')' : '') + ' • Bỏ qua ' + skippedCount,
+          'Nguồn: OpenAlex ' + oaCnt + ' • Gmail ' + gmCnt
+        ];
+        if (emailCount > 0) {
+          summaryParts.push('Sẽ dọn ' + emailCount + ' email vào Trash');
+        } else {
+          summaryParts.push('Không dọn email nào');
+        }
+        if (s.openalex_truncated) {
+          summaryParts.push('⚠ OpenAlex đã chạm ngưỡng 200 bài ngày đầu tháng');
+        }
+        el.reviewSummary.textContent = summaryParts.join(' • ');
+
+        el.reviewList.innerHTML = '';
+        if (s.saved.length === 0) {
+          el.reviewList.innerHTML =
+            '<div class="home-card" style="text-align:center; padding:28px 18px;">' +
+              '<div style="font-weight:700; margin-bottom:6px;">Không lưu bài nào cho ngày này</div>' +
+              '<div class="muted-note">' +
+                (emailCount > 0
+                  ? 'Bấm nút bên dưới để dọn ' + emailCount + ' email vào Trash và chuyển sang ngày tiếp theo.'
+                  : 'Bấm nút bên dưới để đánh dấu xong ngày này và chuyển sang ngày tiếp theo.') +
+              '</div>' +
+            '</div>';
+        } else {
+          s.saved.forEach(function(item, i) {
+            var isFlushed = Boolean(item.flushed);
+            var box = document.createElement('div');
+            box.className = 'review-item';
+            box.innerHTML =
+              '<div class="review-item-head">' +
+                '<span class="paper-id">' + escapeHtml(item.paper_id) + '</span>' +
+                (isFlushed
+                  ? '<span class="badge ok">✓ Đã ghi Sheet</span>'
+                  : '<button class="review-remove" type="button" data-idx="' + i + '">✕ Bỏ lưu</button>') +
+              '</div>' +
+              '<div class="card-source" style="margin-bottom:4px; font-size:0.8rem;">' + escapeHtml(item.source) + '</div>' +
+              '<div style="font-weight:700; font-size:0.95rem; line-height:1.35; margin-bottom:8px;">' + escapeHtml(item.title) + '</div>' +
+              '<input class="note-input" type="text" placeholder="Ghi chú (tuỳ chọn)…" value="' + escapeHtml(item.note || '') + '" data-note-idx="' + i + '"' + (isFlushed ? ' readonly' : '') + ' />';
+            el.reviewList.appendChild(box);
+          });
+
+          el.reviewList.querySelectorAll('.review-remove').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+              var i = Number(btn.getAttribute('data-idx'));
+              if (state.session.saved[i] && state.session.saved[i].flushed) return;
+              state.session.saved.splice(i, 1);
+              saveDraft(state.session);
+              openReview();
+            });
+          });
+
+          el.reviewList.querySelectorAll('input[data-note-idx]').forEach(function(inp) {
+            inp.addEventListener('input', function() {
+              var i = Number(inp.getAttribute('data-note-idx'));
+              if (state.session.saved[i] && state.session.saved[i].flushed) return;
+              state.session.saved[i].note = inp.value;
+              saveDraft(state.session);
+            });
+          });
+        }
+
+        el.btnReviewUndo.style.display = s.cards.length > 0 ? 'inline-flex' : 'none';
+        if (emailCount > 0) {
+          el.btnCommit.textContent = counts.pending > 0
+            ? 'Lưu thêm ' + counts.pending + ' bài & Dọn ' + emailCount + ' email'
+            : 'Dọn ' + emailCount + ' email & Hoàn tất ngày';
+        } else {
+          el.btnCommit.textContent = counts.pending > 0
+            ? (counts.flushed > 0 ? 'Lưu thêm ' + counts.pending + ' bài & Hoàn tất ngày' : 'Lưu ' + counts.pending + ' bài & Hoàn tất ngày')
+            : (counts.flushed > 0 ? 'Hoàn tất ngày (đã lưu ' + counts.flushed + ' bài)' : 'Hoàn tất ngày (0 bài)');
+        }
+      }
+
+      async function commitCurrentDay() {
+        var s = state.session;
+        if (!s) return;
+        var counts = countSavedBreakdown(s.saved);
+        var pendingItems = s.saved.filter(function(it) { return !it.flushed; });
+        var emailCount = s.all_scanned_message_ids ? s.all_scanned_message_ids.length : 0;
+        el.btnCommit.disabled = true;
+        el.btnCommit.textContent = emailCount > 0 ? 'Đang lưu Sheet & dọn Gmail…' : 'Đang lưu Google Sheet…';
+        try {
+          var res = await apiCall('commit_day', {
+            queue_date: s.queue_date,
+            extraction_code: s.extraction_code,
+            already_flushed_count: counts.flushed,
+            saved_items: pendingItems.map(function(it) {
+              return {
+                paper_id: it.paper_id,
+                title: it.title,
+                source: it.source,
+                summary: it.summary,
+                note: (it.note || '').trim()
+              };
+            }),
+            all_scanned_message_ids: s.all_scanned_message_ids || []
+          });
+          saveDraft(null);
+          state.serverStatus = res.status;
+          showScreen('home');
+          renderDraftBanner();
+          renderHomeStatus(res.status);
+          var msg = 'Đã lưu thêm ' + res.saved_count + ' bài';
+          if (counts.flushed > 0) msg += ' (tổng ' + (res.total_saved_count || (res.saved_count + counts.flushed)) + ' bài)';
+          if (res.trashed_count > 0) msg += ' & dọn ' + res.trashed_count + ' email';
+          showToast(msg + '!');
+        } catch (err) {
+          showToast(err.message);
+        } finally {
+          el.btnCommit.disabled = false;
+        }
+      }
+
+      /* ---------------- Settings Modal ---------------- */
+
+      function openSettings() {
+        el.inpUrl.value = state.cfg.url || '';
+        el.inpPin.value = state.cfg.pin || '';
+        if (state.serverStatus) {
+          el.inpPointer.value = state.serverStatus.last_completed_date || '';
+          el.selSourceMode.value = state.serverStatus.source_mode || 'openalex_and_gmail';
+          el.inpLookback.value = state.serverStatus.openalex_lookback_years || 5;
+        }
+        el.settingsModal.classList.add('open');
+      }
+
+      function closeSettings() {
+        el.settingsModal.classList.remove('open');
+      }
+
+      async function saveAndTestSettings() {
+        var url = el.inpUrl.value.trim();
+        var pin = el.inpPin.value.trim();
+        if (!url || !pin) {
+          showToast('Vui lòng nhập đủ URL và mã PIN.');
+          return;
+        }
+        saveCfg({ url: url, pin: pin });
+        el.btnSaveSettings.disabled = true;
+        el.btnSaveSettings.textContent = 'Đang kiểm tra…';
+        try {
+          var st = await apiCall('status');
+          state.serverStatus = st;
+          renderHomeStatus(st);
+          closeSettings();
+          showToast('Kết nối thành công!');
+        } catch (err) {
+          showToast(err.message);
+        } finally {
+          el.btnSaveSettings.disabled = false;
+          el.btnSaveSettings.textContent = 'Lưu & Kiểm tra kết nối';
+        }
+      }
+
+      async function applySheetSettings() {
+        var ptr = el.inpPointer.value.trim();
+        var mode = el.selSourceMode.value;
+        var yrs = Number(el.inpLookback.value);
+        if (ptr && !/^\d{4}-\d{2}-\d{2}$/.test(ptr)) {
+          showToast('Ngày không hợp lệ (YYYY-MM-DD).');
+          return;
+        }
+        if (!(yrs >= 1 && yrs <= 10)) {
+          showToast('Khung năm OpenAlex phải từ 1 đến 10.');
+          return;
+        }
+        el.btnApplySheetSettings.disabled = true;
+        el.btnApplySheetSettings.textContent = 'Đang lưu lên Sheet…';
+        try {
+          var st = await apiCall('update_settings', {
+            last_completed_date: ptr || undefined,
+            source_mode: mode,
+            openalex_lookback_years: yrs
+          });
+          state.serverStatus = st;
+          renderHomeStatus(st);
+          closeSettings();
+          showToast('Đã cập nhật cấu hình hàng đợi!');
+        } catch (err) {
+          showToast(err.message);
+        } finally {
+          el.btnApplySheetSettings.disabled = false;
+          el.btnApplySheetSettings.textContent = 'Cập nhật cấu hình lên Google Sheet';
+        }
+      }
+
+      /* ---------------- Event Wiring ---------------- */
+
+      el.btnRefresh.addEventListener('click', refreshStatus);
+      el.btnSettings.addEventListener('click', openSettings);
+      el.btnCloseSettings.addEventListener('click', closeSettings);
+      el.btnSaveSettings.addEventListener('click', saveAndTestSettings);
+      el.btnApplySheetSettings.addEventListener('click', applySheetSettings);
+      el.btnScanNext.addEventListener('click', startScanNext);
+
+      el.btnResume.addEventListener('click', function() {
+        if (el.btnResume.dataset.mode === 'cloud') {
+          loadCloudDraft();
+        } else {
+          openSwipeDeck();
+        }
+      });
+      el.btnLoadCloudDraft.addEventListener('click', loadCloudDraft);
+      el.btnDiscardDraft.addEventListener('click', discardDraft);
+
+      el.btnBackHome.addEventListener('click', function() {
+        flushActiveNoteToSession();
+        showScreen('home');
+        renderDraftBanner();
+        var s = state.session;
+        if (s && Array.isArray(s.cards) && s.cards.length > 0) {
+          showToast('Đã tự lưu tạm trên máy (thẻ ' + s.index + '/' + s.cards.length + '). Bấm "Tiếp tục lướt" khi quay lại!');
+        }
+      });
+
+      el.btnMidSave.addEventListener('click', openMidSaveModal);
+      el.btnShuffleDeck.addEventListener('click', shuffleRemainingCards);
+      el.btnCloseMidSave.addEventListener('click', closeMidSaveModal);
+      el.btnCloudSaveOnly.addEventListener('click', function() { performMidSave(false); });
+      el.btnCloudFlushSave.addEventListener('click', function() { performMidSave(true); });
+
+      document.addEventListener('visibilitychange', function() {
+        if (document.visibilityState === 'hidden') flushActiveNoteToSession();
+      });
+      window.addEventListener('pagehide', flushActiveNoteToSession);
+
+      el.btnSkip.addEventListener('click', function() { triggerButtonSwipe('skip'); });
+      el.btnSave.addEventListener('click', function() { triggerButtonSwipe('save'); });
+      el.btnUndo.addEventListener('click', undoSwipe);
+      el.btnReviewUndo.addEventListener('click', undoSwipe);
+      el.btnCommit.addEventListener('click', commitCurrentDay);
+
+      document.addEventListener('keydown', function(ev) {
+        if (!el.screenSwipe.classList.contains('active')) return;
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+        if (ev.key === 'ArrowLeft') triggerButtonSwipe('skip');
+        if (ev.key === 'ArrowRight') triggerButtonSwipe('save');
+        if (ev.key.toLowerCase() === 'z') undoSwipe();
+      });
+
+      refreshStatus();
+    })();
+  </script>
+</body>
+</html>
