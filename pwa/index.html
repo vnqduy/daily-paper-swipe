@@ -348,6 +348,7 @@
       overflow-y: auto;
       padding-right: 2px;
       touch-action: pan-y;
+      -webkit-overflow-scrolling: touch;
     }
 
     .card-source {
@@ -373,6 +374,40 @@
       color: #3f3f46;
       margin: 0;
     }
+
+    .abstract-toggle {
+      margin-top: 12px;
+      border: 1px solid #c7d2fe;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .abstract-toggle:active { transform: scale(0.97); }
+
+    .card-abstract {
+      display: none;
+      margin-top: 10px;
+      padding: 12px 13px;
+      background: var(--surface-soft);
+      border-left: 3px solid var(--accent);
+      border-radius: 10px;
+      font-size: 0.9rem;
+      line-height: 1.58;
+      color: #27272a;
+      white-space: pre-wrap;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .card-abstract.open { display: block; }
 
     .note-box {
       margin-top: 14px;
@@ -1229,6 +1264,9 @@
         var div = document.createElement('div');
         div.className = 'swipe-card' + (isUnder ? ' under' : '');
         var originLabel = card.origin || 'OpenAlex';
+        var fullAbstract = String(card.abstract || '').trim();
+        var summaryText = String(card.summary || '').trim();
+        var hasFullAbstract = Boolean(fullAbstract && fullAbstract !== summaryText);
         div.innerHTML =
           '<div class="stamp save">LƯU</div>' +
           '<div class="stamp skip">BỎ QUA</div>' +
@@ -1242,7 +1280,11 @@
           '<div class="card-body">' +
             '<div class="card-source">' + escapeHtml(card.source) + '</div>' +
             '<h2 class="card-title">' + escapeHtml(card.title) + '</h2>' +
-            '<p class="card-summary">' + escapeHtml(card.summary) + '</p>' +
+            '<p class="card-summary">' + escapeHtml(summaryText) + '</p>' +
+            (!isUnder && hasFullAbstract
+              ? '<button class="abstract-toggle" type="button" aria-expanded="false">▸ Xem full abstract</button>' +
+                '<div class="card-abstract">' + escapeHtml(fullAbstract) + '</div>'
+              : '') +
           '</div>' +
           (isUnder ? '' :
             '<div class="note-box">' +
@@ -1250,6 +1292,17 @@
             '</div>');
 
         if (!isUnder) {
+          var toggleBtn = div.querySelector('.abstract-toggle');
+          var absBox = div.querySelector('.card-abstract');
+          if (toggleBtn && absBox) {
+            toggleBtn.addEventListener('pointerdown', function(ev) { ev.stopPropagation(); });
+            toggleBtn.addEventListener('click', function(ev) {
+              ev.stopPropagation();
+              var isOpen = absBox.classList.toggle('open');
+              toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+              toggleBtn.textContent = isOpen ? '▾ Ẩn full abstract' : '▸ Xem full abstract';
+            });
+          }
           var noteInp = div.querySelector('#activeNoteInput');
           if (noteInp) {
             noteInp.addEventListener('pointerdown', function(ev) { ev.stopPropagation(); });
@@ -1273,7 +1326,7 @@
         var stampSkip = cardEl.querySelector('.stamp.skip');
 
         cardEl.addEventListener('pointerdown', function(ev) {
-          if (ev.target && ev.target.tagName === 'INPUT') return;
+          if (ev.target && ev.target.closest && ev.target.closest('input, button, a')) return;
           startX = ev.clientX;
           startY = ev.clientY;
           dx = 0;
@@ -1754,6 +1807,10 @@
         if (ev.key === 'ArrowLeft') triggerButtonSwipe('skip');
         if (ev.key === 'ArrowRight') triggerButtonSwipe('save');
         if (ev.key.toLowerCase() === 'z') undoSwipe();
+        if (ev.key.toLowerCase() === 'a') {
+          var absBtn = el.deckStage.querySelector('.swipe-card:not(.under) .abstract-toggle');
+          if (absBtn) absBtn.click();
+        }
       });
 
       refreshStatus();

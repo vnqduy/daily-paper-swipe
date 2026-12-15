@@ -647,7 +647,7 @@ function fetchOpenAlexForDate(targetYmd, lookbackYears, activeJournals, blockLis
           year: Number(w.publication_year) || Number(String(w.publication_date || '').slice(0, 4)) || parts.y,
           title: String(w.display_name).trim(),
           source: srcName,
-          abstract_text: absText.slice(0, 1800)
+          abstract_text: absText.slice(0, 4000)
         });
 
         if (works.length >= CONFIG.MAX_OPENALEX_PER_DAY) {
@@ -736,7 +736,7 @@ function callGeminiSummarizeOpenAlexBatch(batchWorks, apiKey, model) {
       year: batchWorks[i].year,
       source: batchWorks[i].source,
       title: batchWorks[i].title,
-      abstract: batchWorks[i].abstract_text || ''
+      abstract: (batchWorks[i].abstract_text || '').slice(0, 1800)
     });
   }
 
@@ -794,6 +794,7 @@ function callGeminiSummarizeOpenAlexBatch(batchWorks, apiKey, model) {
       title: w.title,
       source: w.source,
       summary: sum,
+      abstract: w.abstract_text || '',
       origin: 'OpenAlex'
     });
   }
@@ -809,6 +810,7 @@ function fallbackSummarizeOpenAlexWorks(works) {
       title: w.title,
       source: w.source,
       summary: buildAbstractFallbackText(w),
+      abstract: w.abstract_text || '',
       origin: 'OpenAlex'
     });
   }
@@ -1238,6 +1240,7 @@ function mergeDeduplicateAndAssignIds(oaArticles, gmailArticles, extractionCode,
     var title = String(a.title).trim();
     var source = String(a.source || '').trim();
     var summary = String(a.summary || '').trim();
+    var abstractText = String(a.abstract || '').trim();
     var year = Number(a.year) || 0;
     var origin = String(a.origin || 'OpenAlex').trim();
 
@@ -1260,6 +1263,9 @@ function mergeDeduplicateAndAssignIds(oaArticles, gmailArticles, extractionCode,
       if (summary.length > existing.summary.length && summary.indexOf('[Fallback') === -1) {
         existing.summary = summary;
       }
+      if (abstractText.length > (existing.abstract || '').length) {
+        existing.abstract = abstractText;
+      }
       continue;
     }
 
@@ -1270,6 +1276,9 @@ function mergeDeduplicateAndAssignIds(oaArticles, gmailArticles, extractionCode,
       summary: summary,
       origin: origin
     };
+    if (abstractText) {
+      entry.abstract = abstractText;
+    }
     seenByNorm[norm] = entry;
     clean.push(entry);
   }

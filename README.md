@@ -12,7 +12,7 @@ A lightweight, Tinder-style mobile Progressive Web App (PWA) paired with a serve
 - **100% Serverless & Free:** Runs on your own Google Apps Script + Google Sheet; frontend is a static PWA you can open directly on GitHub Pages or self-host anywhere.
 - **Sheet-Controlled Journal Queue (`Journal_List` & `Block_List`):** Toggle journals on/off with checkboxes, add a `Keyword_Filter` per high-volume journal (e.g., *Nature*, *Science*, *PNAS*), and add new journal names — the backend resolves OpenAlex Source IDs (`S...`) automatically.
 - **Multi-Year Date-Matched Lookback:** Scans publications matching the current queue month/day across the past `N` years (default `5` years) from OpenAlex, plus optional Gmail (`label:Paper`) or Google Scholar Alerts.
-- **AI Summaries with Graceful Fallback:** Summarizes abstracts in 1–2 crisp sentences via the Gemini Interactions API (`GEMINI_API_KEY`), automatically falling back to abstract excerpts if no key is set or quota is hit.
+- **AI Summaries with Graceful Fallback:** Summarizes abstracts in 1–2 crisp sentences via the Gemini Interactions API (`GEMINI_API_KEY`), automatically falling back to abstract excerpts if no key is set or quota is hit. Cards that have a full OpenAlex abstract also show an expandable **`▸ Xem full abstract`** toggle (shortcut `A` on desktop).
 - **Random Shuffle & Source Spreading:** Shuffles articles and avoids clustering the same journal back-to-back, plus a live `🔀 Trộn ngẫu nhiên` button mid-deck.
 - **Mid-Session Cloud Save & Resume:** Every swipe auto-saves locally (`localStorage`); tap `💾 Lưu giữa chừng` to save progress to a hidden `Session_Draft` tab (for switching devices) or flush selected papers early to `Daily_Papers`.
 - **Safe Queue Locking & Dual Deduplication:**

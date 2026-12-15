@@ -15,8 +15,9 @@
      - `OpenAlex + Toàn bộ Gmail Paper` *(kéo OpenAlex + toàn bộ email có nhãn Gmail `Paper`)*
      - `OpenAlex + Chỉ Google Scholar` *(kéo OpenAlex + chỉ lấy alert từ `scholaralerts-noreply@google.com` trong nhãn `Paper`)*
      - `Chỉ OpenAlex — Không đụng Gmail` *(hoàn toàn không đọc hay xóa email Gmail)*
-4. **Vai trò của Gemini API (`GEMINI_API_KEY`):**
+4. **Vai trò của Gemini API (`GEMINI_API_KEY`) & Xem full abstract:**
    - Gemini đọc abstract từ OpenAlex và nội dung email Gmail/Scholar để viết tóm tắt 1–2 câu tiếng Anh gọn đẹp trên thẻ. Nếu chưa gắn key hoặc key tạm hết hạn mức, app tự fallback lấy 2 câu đầu của abstract từ OpenAlex để bạn vẫn lướt bình thường.
+   - Với những bài có sẵn abstract đầy đủ từ OpenAlex (và dài hơn phần tóm tắt), trên thẻ sẽ hiện thêm nút **`▸ Xem full abstract`** (hoặc bấm phím `A` trên máy tính) để mở rộng đọc nguyên văn ngay khi cần.
 
 *(Lưu ý nguồn dữ liệu: Tính năng kéo bài tự động sử dụng dữ liệu thư mục từ OpenAlex — tham khảo điều khoản tại [https://help.openalex.org/](https://help.openalex.org/) và kiểm tra license của từng bài viết khi tái sử dụng.)*
 
