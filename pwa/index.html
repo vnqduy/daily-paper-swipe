@@ -347,6 +347,7 @@
       flex: 1;
       overflow-y: auto;
       padding-right: 2px;
+      padding-bottom: 8px;
       touch-action: pan-y;
       -webkit-overflow-scrolling: touch;
     }
@@ -368,46 +369,32 @@
       color: var(--ink);
     }
 
-    .card-summary {
-      font-size: 0.98rem;
-      line-height: 1.55;
-      color: #3f3f46;
-      margin: 0;
-    }
-
-    .abstract-toggle {
-      margin-top: 12px;
-      border: 1px solid #c7d2fe;
-      background: var(--accent-soft);
-      color: var(--accent);
-      border-radius: 10px;
-      padding: 6px 11px;
-      font-size: 0.82rem;
+    .abstract-label {
+      font-size: 0.72rem;
       font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 6px;
     }
-
-    .abstract-toggle:active { transform: scale(0.97); }
 
     .card-abstract {
-      display: none;
-      margin-top: 10px;
-      padding: 12px 13px;
-      background: var(--surface-soft);
-      border-left: 3px solid var(--accent);
-      border-radius: 10px;
-      font-size: 0.9rem;
-      line-height: 1.58;
+      font-size: 0.94rem;
+      line-height: 1.62;
       color: #27272a;
+      margin: 0;
       white-space: pre-wrap;
       user-select: text;
       -webkit-user-select: text;
     }
 
-    .card-abstract.open { display: block; }
+    .card-no-abstract {
+      font-size: 0.9rem;
+      line-height: 1.5;
+      color: var(--muted);
+      font-style: italic;
+      margin: 0;
+    }
 
     .note-box {
       margin-top: 14px;
@@ -608,7 +595,7 @@
           <span style="font-weight:700; font-size:1rem;">Hàng đợi (JST)</span>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <span id="oaBadge" class="badge oa">OpenAlex</span>
-            <span id="geminiBadge" class="badge">Đang kiểm tra…</span>
+            <span id="connBadge" class="badge">Đang kiểm tra…</span>
           </div>
         </div>
 
@@ -647,8 +634,8 @@
 
       <div id="homeLoading" class="home-card loading-box" style="display:none;">
         <div class="spinner"></div>
-        <div style="font-weight:700; margin-bottom:6px;" id="loadingTitle">Đang kéo OpenAlex & tóm tắt bài…</div>
-        <div class="muted-note">Thường mất 10–30 giây. Vui lòng giữ màn hình sáng.</div>
+        <div style="font-weight:700; margin-bottom:6px;" id="loadingTitle">Đang kéo bài & tải abstract…</div>
+        <div class="muted-note">Thường mất vài giây. Vui lòng giữ màn hình sáng.</div>
       </div>
     </main>
 
@@ -667,7 +654,6 @@
       </div>
 
       <div class="deck-banners">
-        <span id="fallbackBanner" class="badge warn" style="display:none;">Chế độ không AI (trích abstract)</span>
         <span id="truncatedBanner" class="badge warn" style="display:none;">Ngày đầu tháng nhiều bài — đã giới hạn 200 bài OpenAlex</span>
       </div>
 
@@ -789,7 +775,7 @@
         btnLoadCloudDraft: document.getElementById('btnLoadCloudDraft'),
         btnDiscardDraft: document.getElementById('btnDiscardDraft'),
         oaBadge: document.getElementById('oaBadge'),
-        geminiBadge: document.getElementById('geminiBadge'),
+        connBadge: document.getElementById('connBadge'),
         statLastDone: document.getElementById('statLastDone'),
         statLastCode: document.getElementById('statLastCode'),
         statTodayCount: document.getElementById('statTodayCount'),
@@ -813,7 +799,6 @@
         progressFill: document.getElementById('progressFill'),
         deckCounter: document.getElementById('deckCounter'),
         savedCounter: document.getElementById('savedCounter'),
-        fallbackBanner: document.getElementById('fallbackBanner'),
         truncatedBanner: document.getElementById('truncatedBanner'),
         deckStage: document.getElementById('deckStage'),
         btnSkip: document.getElementById('btnSkip'),
@@ -924,20 +909,21 @@
       async function refreshStatus() {
         renderDraftBanner();
         if (!state.cfg.url || !state.cfg.pin) {
-          el.geminiBadge.textContent = 'Chưa kết nối';
-          el.geminiBadge.className = 'badge warn';
+          el.connBadge.textContent = 'Chưa kết nối';
+          el.connBadge.className = 'badge warn';
           el.btnScanNext.disabled = true;
           openSettings();
           return;
         }
         try {
-          el.geminiBadge.textContent = 'Đang đồng bộ…';
+          el.connBadge.textContent = 'Đang đồng bộ…';
+          el.connBadge.className = 'badge';
           var st = await apiCall('status');
           state.serverStatus = st;
           renderHomeStatus(st);
         } catch (err) {
-          el.geminiBadge.textContent = 'Lỗi kết nối';
-          el.geminiBadge.className = 'badge warn';
+          el.connBadge.textContent = 'Lỗi kết nối';
+          el.connBadge.className = 'badge warn';
           el.btnScanNext.disabled = true;
           showToast(err.message);
         }
@@ -958,13 +944,8 @@
         el.oaBadge.textContent = st.has_openalex_key ? 'OpenAlex Key OK' : 'OpenAlex Free';
         el.oaBadge.className = st.has_openalex_key ? 'badge oa' : 'badge warn';
 
-        if (st.has_gemini_key) {
-          el.geminiBadge.textContent = 'Gemini AI sẵn sàng';
-          el.geminiBadge.className = 'badge ok';
-        } else {
-          el.geminiBadge.textContent = 'Không AI (Abstract)';
-          el.geminiBadge.className = 'badge warn';
-        }
+        el.connBadge.textContent = 'Đã kết nối';
+        el.connBadge.className = 'badge ok';
 
         syncScanButtonState();
         renderDraftBanner();
@@ -1162,7 +1143,7 @@
 
         el.homeActionBox.style.display = 'none';
         el.homeLoading.style.display = 'block';
-        el.loadingTitle.textContent = 'Đang kéo OpenAlex & tóm tắt bài…';
+        el.loadingTitle.textContent = 'Đang kéo bài & tải abstract…';
         try {
           var res = await apiCall('scan_next');
           if (res.caught_up) {
@@ -1184,8 +1165,6 @@
             openalex_truncated: Boolean(res.openalex_truncated),
             counts: res.counts || {},
             all_scanned_message_ids: res.all_scanned_message_ids || [],
-            ai_used: res.ai_used,
-            fallback_reason: res.fallback_reason || '',
             cards: cards,
             index: 0,
             saved: [],
@@ -1235,10 +1214,6 @@
         el.savedCounter.textContent = 'Lưu: ' + s.saved.length;
         el.progressFill.style.width = Math.round((idx / total) * 100) + '%';
         el.btnUndo.disabled = s.history.length === 0;
-        el.fallbackBanner.style.display = s.ai_used ? 'none' : 'inline-flex';
-        if (!s.ai_used && s.fallback_reason) {
-          el.fallbackBanner.title = s.fallback_reason;
-        }
         el.truncatedBanner.style.display = s.openalex_truncated ? 'inline-flex' : 'none';
 
         el.deckStage.innerHTML = '';
@@ -1266,7 +1241,12 @@
         var originLabel = card.origin || 'OpenAlex';
         var fullAbstract = String(card.abstract || '').trim();
         var summaryText = String(card.summary || '').trim();
-        var hasFullAbstract = Boolean(fullAbstract && fullAbstract !== summaryText);
+        var isGenericPlaceholder = /^(?:Published in .+\(\d{4}\)\.|Alert email from .+|Google Scholar alert \(\d{4}\)\.)$/i.test(summaryText);
+        var abstractBody = fullAbstract || (!isGenericPlaceholder ? summaryText : '');
+        var bodyHtml = abstractBody
+          ? '<div class="abstract-label">Abstract</div>' +
+            '<div class="card-abstract">' + escapeHtml(isUnder ? abstractBody.slice(0, 320) : abstractBody) + '</div>'
+          : '<p class="card-no-abstract">Không có abstract từ nguồn dữ liệu.</p>';
         div.innerHTML =
           '<div class="stamp save">LƯU</div>' +
           '<div class="stamp skip">BỎ QUA</div>' +
@@ -1280,11 +1260,7 @@
           '<div class="card-body">' +
             '<div class="card-source">' + escapeHtml(card.source) + '</div>' +
             '<h2 class="card-title">' + escapeHtml(card.title) + '</h2>' +
-            '<p class="card-summary">' + escapeHtml(summaryText) + '</p>' +
-            (!isUnder && hasFullAbstract
-              ? '<button class="abstract-toggle" type="button" aria-expanded="false">▸ Xem full abstract</button>' +
-                '<div class="card-abstract">' + escapeHtml(fullAbstract) + '</div>'
-              : '') +
+            bodyHtml +
           '</div>' +
           (isUnder ? '' :
             '<div class="note-box">' +
@@ -1292,17 +1268,6 @@
             '</div>');
 
         if (!isUnder) {
-          var toggleBtn = div.querySelector('.abstract-toggle');
-          var absBox = div.querySelector('.card-abstract');
-          if (toggleBtn && absBox) {
-            toggleBtn.addEventListener('pointerdown', function(ev) { ev.stopPropagation(); });
-            toggleBtn.addEventListener('click', function(ev) {
-              ev.stopPropagation();
-              var isOpen = absBox.classList.toggle('open');
-              toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-              toggleBtn.textContent = isOpen ? '▾ Ẩn full abstract' : '▸ Xem full abstract';
-            });
-          }
           var noteInp = div.querySelector('#activeNoteInput');
           if (noteInp) {
             noteInp.addEventListener('pointerdown', function(ev) { ev.stopPropagation(); });
@@ -1322,6 +1287,7 @@
         var dy = 0;
         var dragging = false;
         var axis = '';
+        var activePointerId = null;
         var stampSave = cardEl.querySelector('.stamp.save');
         var stampSkip = cardEl.querySelector('.stamp.skip');
 
@@ -1332,9 +1298,9 @@
           dx = 0;
           dy = 0;
           axis = '';
+          activePointerId = ev.pointerId;
           dragging = true;
           cardEl.classList.remove('animating');
-          cardEl.setPointerCapture(ev.pointerId);
         });
 
         cardEl.addEventListener('pointermove', function(ev) {
@@ -1344,6 +1310,9 @@
           if (!axis) {
             if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
               axis = 'x';
+              if (activePointerId !== null && cardEl.setPointerCapture) {
+                try { cardEl.setPointerCapture(activePointerId); } catch (e) {}
+              }
             } else if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) {
               axis = 'y';
             } else {
@@ -1424,7 +1393,7 @@
             paper_id: card.paper_id,
             title: card.title,
             source: card.source,
-            summary: card.summary,
+            summary: String(card.abstract || '').trim() || String(card.summary || '').trim(),
             note: noteText,
             flushed: false
           });
@@ -1807,10 +1776,6 @@
         if (ev.key === 'ArrowLeft') triggerButtonSwipe('skip');
         if (ev.key === 'ArrowRight') triggerButtonSwipe('save');
         if (ev.key.toLowerCase() === 'z') undoSwipe();
-        if (ev.key.toLowerCase() === 'a') {
-          var absBtn = el.deckStage.querySelector('.swipe-card:not(.under) .abstract-toggle');
-          if (absBtn) absBtn.click();
-        }
       });
 
       refreshStatus();

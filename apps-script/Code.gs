@@ -1,10 +1,9 @@
 /**
- * Daily Paper Swipe — Google Apps Script Backend (v2: Sheet-Controlled OpenAlex + Gmail)
+ * Daily Paper Swipe — Google Apps Script Backend (v3: OpenAlex Full Abstract + Optional Gmail)
  * -----------------------------------------------------------------------------
  * Serverless Google Apps Script backend that reads active journals & blocklist from
- * Google Sheets ("Journal_List", "Block_List", "Queue_State"), pulls 5-year
- * daily publications from OpenAlex + optional Gmail/Scholar alerts, extracts &
- * summarizes articles via Gemini Interactions API (with automatic fallback),
+ * Google Sheets ("Journal_List", "Block_List", "Queue_State"), pulls multi-year
+ * daily publications with full abstracts from OpenAlex + optional Gmail/Scholar alerts,
  * saves selected papers to "Daily_Papers", trashes processed Gmail alerts (if any),
  * and advances the persistent Queue Pointer.
  *
@@ -23,12 +22,9 @@ var CONFIG = {
   DEFAULT_OPENALEX_LOOKBACK_YEARS: 5,
   MAX_OPENALEX_PER_DAY: 200,
   OPENALEX_CHUNK_SIZE: 35,
-  DEFAULT_GEMINI_MODEL: 'gemini-3.5-flash-lite',
+  MAX_ABSTRACT_CHARS: 20000,
   TIMEZONE: 'Asia/Tokyo',
   MIN_GMAIL_YEAR: 2020,
-  MAX_BATCH_EMAILS: 12,
-  MAX_BATCH_CHARS: 26000,
-  MAX_OPENALEX_SUMMARIZE_BATCH: 25,
   DEFAULT_EXCLUDED_SOURCES: [
     'university world news',
     'international journal of lifelong education',
@@ -50,7 +46,7 @@ var VALID_SOURCE_MODES = {
 function doGet(e) {
   return jsonResponse({
     ok: true,
-    service: 'Daily Paper Swipe Backend v2',
+    service: 'Daily Paper Swipe Backend v3',
     timezone: getAppTimezone()
   });
 }
@@ -376,7 +372,6 @@ function buildStatusPayload(ssOpt) {
     openalex_lookback_years: state.openalex_lookback_years,
     active_journal_count: journalsInfo.active.length,
     block_list_count: blockList.length,
-    has_gemini_key: Boolean((props.getProperty('GEMINI_API_KEY') || '').trim()),
     has_openalex_key: Boolean((props.getProperty('OPENALEX_API_KEY') || '').trim()),
     cloud_draft: readCloudDraftSummary(ss)
   };
@@ -477,28 +472,12 @@ function handleScanNext(req) {
     gmailScan = fetchPaperEmailsForDate(targetEmailDate, blockList, scholarOnly);
   }
 
-  // 3. Summarize OpenAlex articles & Gmail emails via Gemini (with graceful fallback)
-  var oaResult = { ai_used: false, fallback_reason: '', articles: [] };
-  if (oaScan.works.length > 0) {
-    oaResult = summarizeOpenAlexWithGeminiOrFallback(oaScan.works);
-  }
+  // 3. Build cards directly from OpenAlex (full abstract) & Gmail/Scholar (deterministic parser)
+  var oaArticles = oaScan.works.length > 0 ? buildOpenAlexArticles(oaScan.works) : [];
+  var gmArticles = gmailScan.regular_emails.length > 0 ? extractArticlesFromEmails(gmailScan.regular_emails) : [];
 
-  var gmResult = { ai_used: false, fallback_reason: '', articles: [] };
-  if (gmailScan.regular_emails.length > 0) {
-    gmResult = extractArticlesWithGeminiOrFallback(gmailScan.regular_emails);
-  }
-
-  // 4. Merge, deduplicate across OpenAlex + Gmail, sort newest year first, assign <DDMM>-<XX>
-  var cards = mergeDeduplicateAndAssignIds(oaResult.articles, gmResult.articles, extractionCode, blockList);
-
-  var anyWork = (oaScan.works.length + gmailScan.regular_emails.length) > 0;
-  var aiUsed = anyWork ? (
-    (oaScan.works.length === 0 || oaResult.ai_used) &&
-    (gmailScan.regular_emails.length === 0 || gmResult.ai_used)
-  ) : true;
-  var fallbackNotes = [];
-  if (oaResult.fallback_reason) fallbackNotes.push('OpenAlex: ' + oaResult.fallback_reason);
-  if (gmResult.fallback_reason) fallbackNotes.push('Gmail: ' + gmResult.fallback_reason);
+  // 4. Merge, deduplicate across OpenAlex + Gmail, shuffle & spread by source, assign <DDMM>-<XX>
+  var cards = mergeDeduplicateAndAssignIds(oaArticles, gmArticles, extractionCode, blockList);
 
   return {
     ok: true,
@@ -515,13 +494,11 @@ function handleScanNext(req) {
       total_emails: gmailScan.regular_emails.length + gmailScan.skipped_excluded.length,
       regular_emails: gmailScan.regular_emails.length,
       skipped_excluded: gmailScan.skipped_excluded.length,
-      openalex_articles: oaResult.articles.length,
-      gmail_articles: gmResult.articles.length,
+      openalex_articles: oaArticles.length,
+      gmail_articles: gmArticles.length,
       articles: cards.length
     },
     all_scanned_message_ids: gmailScan.all_scanned_message_ids,
-    ai_used: aiUsed,
-    fallback_reason: fallbackNotes.join(' | '),
     shuffled: true,
     cards: cards,
     status: status
@@ -647,7 +624,7 @@ function fetchOpenAlexForDate(targetYmd, lookbackYears, activeJournals, blockLis
           year: Number(w.publication_year) || Number(String(w.publication_date || '').slice(0, 4)) || parts.y,
           title: String(w.display_name).trim(),
           source: srcName,
-          abstract_text: absText.slice(0, 4000)
+          abstract_text: absText.slice(0, CONFIG.MAX_ABSTRACT_CHARS)
         });
 
         if (works.length >= CONFIG.MAX_OPENALEX_PER_DAY) {
@@ -675,7 +652,7 @@ function reconstructAbstract(invertedIndex) {
     if (!Array.isArray(positions)) continue;
     for (var p = 0; p < positions.length; p++) {
       var pos = positions[p];
-      if (pos >= 0 && pos < 1200) {
+      if (pos >= 0 && pos < 5000) {
         words[pos] = token;
       }
     }
@@ -687,145 +664,21 @@ function reconstructAbstract(invertedIndex) {
   return out.join(' ').replace(/\s+/g, ' ').trim();
 }
 
-function summarizeOpenAlexWithGeminiOrFallback(works) {
-  var props = PropertiesService.getScriptProperties();
-  var apiKey = (props.getProperty('GEMINI_API_KEY') || '').trim();
-  var model = (props.getProperty('GEMINI_MODEL') || CONFIG.DEFAULT_GEMINI_MODEL).trim();
-
-  if (!apiKey) {
-    return {
-      ai_used: false,
-      fallback_reason: 'Chưa gắn GEMINI_API_KEY (hiển thị trích đoạn abstract OpenAlex).',
-      articles: fallbackSummarizeOpenAlexWorks(works)
-    };
-  }
-
-  var articles = [];
-  var notes = [];
-  var anySuccess = false;
-
-  for (var i = 0; i < works.length; i += CONFIG.MAX_OPENALEX_SUMMARIZE_BATCH) {
-    var batch = works.slice(i, i + CONFIG.MAX_OPENALEX_SUMMARIZE_BATCH);
-    try {
-      var summarized = callGeminiSummarizeOpenAlexBatch(batch, apiKey, model);
-      anySuccess = true;
-      for (var k = 0; k < summarized.length; k++) {
-        articles.push(summarized[k]);
-      }
-    } catch (err) {
-      notes.push('Batch ' + (Math.floor(i / CONFIG.MAX_OPENALEX_SUMMARIZE_BATCH) + 1) + ': ' + (err && err.message ? err.message : String(err)));
-      var fb = fallbackSummarizeOpenAlexWorks(batch);
-      for (var f = 0; f < fb.length; f++) {
-        articles.push(fb[f]);
-      }
-    }
-  }
-
-  return {
-    ai_used: anySuccess && notes.length === 0,
-    fallback_reason: notes.join(' | '),
-    articles: articles
-  };
-}
-
-function callGeminiSummarizeOpenAlexBatch(batchWorks, apiKey, model) {
-  var compactInput = [];
-  for (var i = 0; i < batchWorks.length; i++) {
-    compactInput.push({
-      idx: i,
-      year: batchWorks[i].year,
-      source: batchWorks[i].source,
-      title: batchWorks[i].title,
-      abstract: (batchWorks[i].abstract_text || '').slice(0, 1800)
-    });
-  }
-
-  var promptLines = [
-    'For each academic article in the JSON list below, write a crisp 1-2 sentence English summary for quick mobile scanning.',
-    'Rules:',
-    '1. Return an item for EVERY input idx (0..N-1). Keep exact title, source, and year.',
-    '2. Base the summary strictly on the provided abstract; if abstract is empty, write a brief 1-sentence topic description inferred conservatively from the title without inventing findings.',
-    '3. Skip non-article boilerplate only if the title is literally "Editorial Board" or "Reviewer Acknowledgments".',
-    '',
-    'ARTICLES JSON:',
-    JSON.stringify(compactInput)
-  ];
-
-  var payload = {
-    model: model,
-    input: promptLines.join('\n'),
-    response_format: {
-      type: 'text',
-      mime_type: 'application/json',
-      schema: {
-        type: 'object',
-        properties: {
-          items: {
-            type: 'array',
-            items: {
-              type: 'object',
-              properties: {
-                idx: { type: 'integer' },
-                summary: { type: 'string' }
-              },
-              required: ['idx', 'summary']
-            }
-          }
-        },
-        required: ['items']
-      }
-    }
-  };
-
-  var bodyText = postGeminiInteraction(payload, apiKey);
-  var parsed = JSON.parse(bodyText);
-  var items = Array.isArray(parsed.items) ? parsed.items : [];
-  var summaryByIdx = {};
-  for (var k = 0; k < items.length; k++) {
-    summaryByIdx[items[k].idx] = String(items[k].summary || '').trim();
-  }
-
-  var out = [];
-  for (var j = 0; j < batchWorks.length; j++) {
-    var w = batchWorks[j];
-    var sum = summaryByIdx[j] || buildAbstractFallbackText(w);
-    out.push({
-      year: w.year,
-      title: w.title,
-      source: w.source,
-      summary: sum,
-      abstract: w.abstract_text || '',
-      origin: 'OpenAlex'
-    });
-  }
-  return out;
-}
-
-function fallbackSummarizeOpenAlexWorks(works) {
+function buildOpenAlexArticles(works) {
   var out = [];
   for (var i = 0; i < works.length; i++) {
     var w = works[i];
+    var abs = String(w.abstract_text || '').trim();
     out.push({
       year: w.year,
       title: w.title,
       source: w.source,
-      summary: buildAbstractFallbackText(w),
-      abstract: w.abstract_text || '',
+      abstract: abs,
+      summary: abs || ('Published in ' + w.source + ' (' + w.year + ').'),
       origin: 'OpenAlex'
     });
   }
   return out;
-}
-
-function buildAbstractFallbackText(w) {
-  if (w.abstract_text) {
-    var sents = w.abstract_text.match(/[^.!?]+[.!?]+/g);
-    if (sents && sents.length > 0) {
-      return sents.slice(0, 2).join(' ').trim().slice(0, 280);
-    }
-    return w.abstract_text.slice(0, 260) + (w.abstract_text.length > 260 ? '…' : '');
-  }
-  return 'Published in ' + w.source + ' (' + w.year + ').';
 }
 
 /* ============================================================================
@@ -898,6 +751,7 @@ function fetchPaperEmailsForDate(targetYmd, blockList, scholarOnly) {
           skippedExcluded.push(record);
         } else {
           var rawBody = msg.getBody() || msg.getPlainBody() || '';
+          record.html = rawBody;
           record.text = cleanHtmlToText(rawBody);
           regularEmails.push(record);
         }
@@ -1012,190 +866,107 @@ function decodeHtmlEntities(str) {
 }
 
 /* ============================================================================
- * Gemini Interactions API (Gmail Extraction + Shared POST Helper)
+ * Deterministic Gmail / Google Scholar Alert Parser (No AI Required)
  * ========================================================================== */
 
-function extractArticlesWithGeminiOrFallback(regularEmails) {
-  var props = PropertiesService.getScriptProperties();
-  var apiKey = (props.getProperty('GEMINI_API_KEY') || '').trim();
-  var model = (props.getProperty('GEMINI_MODEL') || CONFIG.DEFAULT_GEMINI_MODEL).trim();
-
-  if (!apiKey) {
-    return {
-      ai_used: false,
-      fallback_reason: 'Chưa gắn GEMINI_API_KEY (đang chạy bộ tách cơ bản).',
-      articles: fallbackExtractFromEmails(regularEmails)
-    };
-  }
-
-  var batches = buildEmailBatches(regularEmails);
-  var allArticles = [];
-  var fallbackNotes = [];
-  var anyAiSuccess = false;
-
-  for (var b = 0; b < batches.length; b++) {
-    try {
-      var extracted = callGeminiExtractBatch(batches[b], apiKey, model);
-      anyAiSuccess = true;
-      for (var k = 0; k < extracted.length; k++) {
-        extracted[k].origin = 'Gmail';
-        allArticles.push(extracted[k]);
-      }
-    } catch (err) {
-      fallbackNotes.push('Batch ' + (b + 1) + ': ' + (err && err.message ? err.message : String(err)));
-      var fb = fallbackExtractFromEmails(batches[b]);
-      for (var f = 0; f < fb.length; f++) {
-        allArticles.push(fb[f]);
-      }
-    }
-  }
-
-  return {
-    ai_used: anyAiSuccess && fallbackNotes.length === 0,
-    fallback_reason: fallbackNotes.join(' | '),
-    articles: allArticles
-  };
-}
-
-function buildEmailBatches(emails) {
-  var batches = [];
-  var cur = [];
-  var curChars = 0;
-
-  for (var i = 0; i < emails.length; i++) {
-    var em = emails[i];
-    var trimmedText = (em.text || '').slice(0, 7000);
-    var cost = trimmedText.length + (em.subject || '').length + 200;
-    if (cur.length > 0 && (cur.length >= CONFIG.MAX_BATCH_EMAILS || curChars + cost > CONFIG.MAX_BATCH_CHARS)) {
-      batches.push(cur);
-      cur = [];
-      curChars = 0;
-    }
-    cur.push({
-      id: em.id,
-      year: em.year,
-      from: em.from,
-      subject: em.subject,
-      text: trimmedText
-    });
-    curChars += cost;
-  }
-  if (cur.length > 0) batches.push(cur);
-  return batches;
-}
-
-function callGeminiExtractBatch(batchEmails, apiKey, model) {
-  var promptLines = [
-    'You are extracting academic research articles from cleaned journal/Google Scholar alert emails for a Daily Paper Digest.',
-    'Rules:',
-    '1. Extract 100% of distinct academic articles/chapters/editorials mentioned across the emails below.',
-    '2. Skip ONLY non-article boilerplate (e.g., "Editorial Board", "Reviewer Acknowledgments", ads, subscription footers).',
-    '3. Keep the EXACT article title (no DOI or URL).',
-    '4. For source: use the journal name (e.g., "Learning, Media and Technology"), or "Google Scholar / <Venue>" if from Google Scholar Alerts (or "Google Scholar" if no venue is shown).',
-    '5. For summary: write a concise 1-2 sentence English summary based on the email snippet (or briefly describe the topic inferred from the title if only title & authors are given).',
-    '6. Keep year as the integer email year provided for each email.',
-    '',
-    'EMAILS JSON:',
-    JSON.stringify(batchEmails)
-  ];
-
-  var payload = {
-    model: model,
-    input: promptLines.join('\n'),
-    response_format: {
-      type: 'text',
-      mime_type: 'application/json',
-      schema: {
-        type: 'object',
-        properties: {
-          articles: {
-            type: 'array',
-            items: {
-              type: 'object',
-              properties: {
-                year: { type: 'integer' },
-                title: { type: 'string' },
-                source: { type: 'string' },
-                summary: { type: 'string' }
-              },
-              required: ['year', 'title', 'source', 'summary']
-            }
-          }
-        },
-        required: ['articles']
-      }
-    }
-  };
-
-  var bodyText = postGeminiInteraction(payload, apiKey);
-  var parsed = JSON.parse(bodyText);
-  return Array.isArray(parsed.articles) ? parsed.articles : [];
-}
-
-function postGeminiInteraction(payload, apiKey) {
-  var url = 'https://generativelanguage.googleapis.com/v1beta/interactions';
-  var resp = UrlFetchApp.fetch(url, {
-    method: 'post',
-    contentType: 'application/json',
-    headers: {
-      'x-goog-api-key': apiKey,
-      'Api-Revision': '2026-05-20'
-    },
-    payload: JSON.stringify(payload),
-    muteHttpExceptions: true
-  });
-
-  var code = resp.getResponseCode();
-  var bodyText = resp.getContentText();
-  if (code < 200 || code >= 300) {
-    throw new Error('Gemini HTTP ' + code + ': ' + bodyText.slice(0, 200));
-  }
-
-  var data = JSON.parse(bodyText);
-  var jsonOutText = extractInteractionText(data);
-  if (!jsonOutText) {
-    throw new Error('Empty text in Gemini Interactions response');
-  }
-  return jsonOutText;
-}
-
-function extractInteractionText(data) {
-  if (!data) return '';
-  if (Array.isArray(data.steps)) {
-    for (var i = data.steps.length - 1; i >= 0; i--) {
-      var step = data.steps[i];
-      if (step && step.type === 'model_output' && Array.isArray(step.content)) {
-        for (var c = 0; c < step.content.length; c++) {
-          if (step.content[c] && step.content[c].type === 'text' && step.content[c].text) {
-            return step.content[c].text;
-          }
-        }
-      }
-    }
-  }
-  if (Array.isArray(data.outputs)) {
-    for (var j = data.outputs.length - 1; j >= 0; j--) {
-      if (data.outputs[j] && data.outputs[j].type === 'text' && data.outputs[j].text) {
-        return data.outputs[j].text;
-      }
-    }
-  }
-  return '';
-}
-
-function fallbackExtractFromEmails(emails) {
+function extractArticlesFromEmails(emails) {
   var out = [];
   for (var i = 0; i < emails.length; i++) {
     var em = emails[i];
-    var subj = (em.subject || '').trim();
-    var lines = (em.text || '').split('\n').filter(function(x) { return x.trim().length > 12; });
+    var isScholar = /scholaralerts/i.test(em.from || '');
+    if (isScholar) {
+      var parsedScholar = extractGoogleScholarArticles(em);
+      if (parsedScholar.length > 0) {
+        for (var s = 0; s < parsedScholar.length; s++) {
+          out.push(parsedScholar[s]);
+        }
+        continue;
+      }
+    }
+
+    var subj = String(em.subject || '').trim();
+    var lines = String(em.text || '').split('\n').filter(function(x) { return x.trim().length > 12; });
     var guessSource = inferSourceFromHeader(em.from || '', subj);
-    var summary = lines.slice(0, 3).join(' ').slice(0, 260) || ('Alert email from ' + guessSource + '.');
+    var bodySnippet = lines.join('\n').slice(0, 4000).trim();
     out.push({
       year: em.year,
       title: subj || '(Untitled Email Alert)',
       source: guessSource,
-      summary: summary + ' [Fallback parser — chưa có tóm tắt AI]',
+      abstract: bodySnippet,
+      summary: bodySnippet || ('Alert email from ' + guessSource + ' (' + em.year + ').'),
+      origin: 'Gmail'
+    });
+  }
+  return out;
+}
+
+function cleanInlineHtml(htmlFragment) {
+  if (!htmlFragment) return '';
+  return decodeHtmlEntities(String(htmlFragment).replace(/<[^>]+>/g, ' '))
+    .replace(/[\t\r\n\f\v\u00a0 ]+/g, ' ')
+    .trim();
+}
+
+function extractGoogleScholarArticles(em) {
+  var html = String(em.html || '');
+  if (!html) return [];
+
+  var h3Regex = /<h3\b[^>]*>([\s\S]*?)<\/h3>/gi;
+  var matches = [];
+  var m;
+  while ((m = h3Regex.exec(html)) !== null) {
+    matches.push({
+      start: m.index,
+      end: h3Regex.lastIndex,
+      inner: m[1]
+    });
+  }
+  if (matches.length === 0) return [];
+
+  var out = [];
+  for (var i = 0; i < matches.length; i++) {
+    var title = cleanInlineHtml(matches[i].inner)
+      .replace(/^\[(?:PDF|HTML|BOOK|CITATION)\]\s*/i, '')
+      .trim();
+    if (!title || title.length < 4) continue;
+
+    var chunkEnd = (i + 1 < matches.length) ? matches[i + 1].start : html.length;
+    var chunk = html.slice(matches[i].end, chunkEnd);
+
+    var venue = '';
+    var metaMatch = chunk.match(/<div[^>]*color\s*:\s*#006621[^>]*>([\s\S]*?)<\/div>/i);
+    if (metaMatch) {
+      var metaText = cleanInlineHtml(metaMatch[1]);
+      var dashIdx = metaText.indexOf(' - ');
+      if (dashIdx !== -1) {
+        venue = metaText.slice(dashIdx + 3).replace(/,\s*\d{4}\s*$/, '').trim();
+      }
+    }
+
+    var snippet = '';
+    var sniMatch = chunk.match(/<div[^>]*class=["'][^"']*gse_alrt_sni[^"']*["'][^>]*>([\s\S]*?)<\/div>/i);
+    if (sniMatch) {
+      snippet = cleanInlineHtml(sniMatch[1]);
+    } else {
+      var fallbackChunk = metaMatch ? chunk.slice(metaMatch.index + metaMatch[0].length) : chunk;
+      snippet = cleanHtmlToText(fallbackChunk)
+        .split('\n')
+        .filter(function(line) {
+          var l = line.trim().toLowerCase();
+          return l.length > 15 && l !== 'share' && l !== 'twitter' && l !== 'linkedin' && l !== 'facebook';
+        })
+        .join(' ')
+        .slice(0, 1500)
+        .trim();
+    }
+
+    var source = venue ? ('Google Scholar / ' + venue) : 'Google Scholar';
+    out.push({
+      year: em.year,
+      title: title,
+      source: source,
+      abstract: snippet,
+      summary: snippet || ('Google Scholar alert (' + em.year + ').'),
       origin: 'Gmail'
     });
   }
@@ -1260,11 +1031,13 @@ function mergeDeduplicateAndAssignIds(oaArticles, gmailArticles, extractionCode,
       if (existing.origin.indexOf(origin) === -1) {
         existing.origin = existing.origin + ' + ' + origin;
       }
-      if (summary.length > existing.summary.length && summary.indexOf('[Fallback') === -1) {
-        existing.summary = summary;
-      }
       if (abstractText.length > (existing.abstract || '').length) {
         existing.abstract = abstractText;
+      }
+      if (existing.abstract) {
+        existing.summary = existing.abstract;
+      } else if (summary.length > existing.summary.length) {
+        existing.summary = summary;
       }
       continue;
     }
@@ -1273,7 +1046,7 @@ function mergeDeduplicateAndAssignIds(oaArticles, gmailArticles, extractionCode,
       year: year,
       title: title,
       source: source,
-      summary: summary,
+      summary: abstractText || summary,
       origin: origin
     };
     if (abstractText) {

@@ -1,6 +1,6 @@
 # Daily Paper Swipe
 
-A lightweight, Tinder-style mobile Progressive Web App (PWA) paired with a serverless Google Apps Script backend for daily academic literature triage. Pulls new publications across a multi-year lookback window from OpenAlex (plus optional Gmail / Google Scholar alerts), summarizes abstracts via Gemini, lets you swipe left/right on your phone, and saves selected papers straight into Google Sheets.
+A lightweight, Tinder-style mobile Progressive Web App (PWA) paired with a serverless Google Apps Script backend for daily academic literature triage. Pulls new publications across a multi-year lookback window from OpenAlex (plus optional Gmail / Google Scholar alerts), shows full abstracts directly on each card, lets you swipe left/right on your phone, and saves selected papers straight into Google Sheets.
 
 **Live Web App (PWA):** https://vnqduy.github.io/daily-paper-swipe/  
 *(Your Apps Script Web App URL and personal PIN stay strictly in your own browser's `localStorage` and are never sent to GitHub or any third party.)*
@@ -12,7 +12,7 @@ A lightweight, Tinder-style mobile Progressive Web App (PWA) paired with a serve
 - **100% Serverless & Free:** Runs on your own Google Apps Script + Google Sheet; frontend is a static PWA you can open directly on GitHub Pages or self-host anywhere.
 - **Sheet-Controlled Journal Queue (`Journal_List` & `Block_List`):** Toggle journals on/off with checkboxes, add a `Keyword_Filter` per high-volume journal (e.g., *Nature*, *Science*, *PNAS*), and add new journal names — the backend resolves OpenAlex Source IDs (`S...`) automatically.
 - **Multi-Year Date-Matched Lookback:** Scans publications matching the current queue month/day across the past `N` years (default `5` years) from OpenAlex, plus optional Gmail (`label:Paper`) or Google Scholar Alerts.
-- **AI Summaries with Graceful Fallback:** Summarizes abstracts in 1–2 crisp sentences via the Gemini Interactions API (`GEMINI_API_KEY`), automatically falling back to abstract excerpts if no key is set or quota is hit. Cards that have a full OpenAlex abstract also show an expandable **`▸ Xem full abstract`** toggle (shortcut `A` on desktop).
+- **Full Abstracts Directly on Cards (Zero AI API Needed):** Reconstructs and displays the full OpenAlex abstract directly on each swipe card (scrollable) when available, and parses Google Scholar / Gmail alerts deterministically — fast, free, and no LLM API key required.
 - **Random Shuffle & Source Spreading:** Shuffles articles and avoids clustering the same journal back-to-back, plus a live `🔀 Trộn ngẫu nhiên` button mid-deck.
 - **Mid-Session Cloud Save & Resume:** Every swipe auto-saves locally (`localStorage`); tap `💾 Lưu giữa chừng` to save progress to a hidden `Session_Draft` tab (for switching devices) or flush selected papers early to `Daily_Papers`.
 - **Safe Queue Locking & Dual Deduplication:**
@@ -31,7 +31,6 @@ A lightweight, Tinder-style mobile Progressive Web App (PWA) paired with a serve
 5. Add your journals in the `Journal_List` tab (tick `Active = TRUE`, fill `Journal_Name`, and optionally `Keyword_Filter` — `OpenAlex_Source_ID` will auto-fill on your first scan).
 6. Go to **Project Settings (⚙) → Script Properties** and add:
    - `APP_PIN` *(required)*: a personal PIN code to protect your Web App endpoint.
-   - `GEMINI_API_KEY` *(optional)*: free key from [Google AI Studio](https://aistudio.google.com/apikey).
    - `OPENALEX_API_KEY` *(optional, recommended)*: free key from [OpenAlex](https://openalex.org/settings/api) to avoid shared Apps Script IP rate limits.
    - `TIMEZONE` *(optional, default `Asia/Tokyo`)*: e.g. `Asia/Ho_Chi_Minh`, `America/New_York`, `UTC`.
    - `SPREADSHEET_ID` *(only needed if you created a standalone Apps Script project rather than opening it from your Sheet)*.
