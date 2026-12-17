@@ -1,13 +1,13 @@
 {
   "name": "Daily Paper Swipe",
   "short_name": "PaperSwipe",
-  "description": "Tinder-style mobile swipe queue for your Daily Paper Digest.",
+  "description": "Editorial mobile queue for daily academic paper triage.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F7F6F2",
-  "theme_color": "#4F46E5",
+  "background_color": "#F5F1E8",
+  "theme_color": "#F5F1E8",
   "icons": [
     {
       "src": "./icon.svg",

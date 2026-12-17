@@ -1,5 +1,5 @@
 /**
- * Daily Paper Swipe — Google Apps Script Backend (v3: OpenAlex Full Abstract + Optional Gmail)
+ * Daily Paper Swipe — Google Apps Script Backend (v4.1: OpenAlex Full Abstract + Watch_List + Star Highlights + Optional Gmail)
  * -----------------------------------------------------------------------------
  * Serverless Google Apps Script backend that reads active journals & blocklist from
  * Google Sheets ("Journal_List", "Block_List", "Queue_State"), pulls multi-year
@@ -14,14 +14,18 @@ var CONFIG = {
   DEFAULT_SPREADSHEET_ID: '',
   DAILY_PAPERS_TAB: 'Daily_Papers',
   JOURNAL_LIST_TAB: 'Journal_List',
+  WATCH_LIST_TAB: 'Watch_List',
   BLOCK_LIST_TAB: 'Block_List',
   STATE_TAB: 'Queue_State',
   DRAFT_TAB: 'Session_Draft',
   DRAFT_CHUNK_SIZE: 40000,
-  DEFAULT_SOURCE_MODE: 'openalex_and_gmail', // openalex_only | openalex_and_scholar | openalex_and_gmail
+  DEFAULT_SOURCE_MODE: 'openalex_only', // openalex_only | openalex_and_scholar | openalex_and_gmail
   DEFAULT_OPENALEX_LOOKBACK_YEARS: 5,
   MAX_OPENALEX_PER_DAY: 200,
+  MAX_WATCH_PER_DAY: 80,
   OPENALEX_CHUNK_SIZE: 35,
+  OPENALEX_AUTHOR_CHUNK_SIZE: 25,
+  TOP_JOURNAL_TIERS: ['T1'],
   MAX_ABSTRACT_CHARS: 20000,
   TIMEZONE: 'Asia/Tokyo',
   MIN_GMAIL_YEAR: 2020,
@@ -46,7 +50,7 @@ var VALID_SOURCE_MODES = {
 function doGet(e) {
   return jsonResponse({
     ok: true,
-    service: 'Daily Paper Swipe Backend v3',
+    service: 'Daily Paper Swipe Backend v4',
     timezone: getAppTimezone()
   });
 }
@@ -171,6 +175,7 @@ function setupSheets() {
   getOrCreateDailyPapersSheet(ss);
   getOrCreateStateSheet(ss);
   getOrCreateDraftSheet(ss);
+  getOrCreateWatchListSheet(ss);
 
   var journalSheet = ss.getSheetByName(CONFIG.JOURNAL_LIST_TAB);
   if (!journalSheet) {
@@ -338,11 +343,164 @@ function readJournalListAndResolve(ss, resolveMissing) {
   };
 }
 
+function normalizeJournalName(name) {
+  return normalizePaperTitle(String(name || '').replace(/&/g, ' and '));
+}
+
+function buildTopJournalLookup(activeJournals) {
+  var ids = {};
+  var names = {};
+  var allowed = {};
+  var tiers = Array.isArray(CONFIG.TOP_JOURNAL_TIERS) ? CONFIG.TOP_JOURNAL_TIERS : ['T1'];
+  for (var t = 0; t < tiers.length; t++) {
+    allowed[String(tiers[t] || '').trim().toUpperCase()] = true;
+  }
+  var list = Array.isArray(activeJournals) ? activeJournals : [];
+  for (var i = 0; i < list.length; i++) {
+    var j = list[i];
+    if (!j) continue;
+    var tier = String(j.tier || '').trim().toUpperCase();
+    if (!allowed[tier]) continue;
+    if (j.openalex_id) ids[j.openalex_id] = true;
+    var normName = normalizeJournalName(j.name || '');
+    if (normName) names[normName] = true;
+  }
+  return { ids: ids, names: names };
+}
+
+function isWorkFromTopJournal(w, sourceName, lookup) {
+  if (!lookup) return false;
+  var rawSrcId = (w && w.primary_location && w.primary_location.source && w.primary_location.source.id)
+    ? w.primary_location.source.id
+    : '';
+  var shortId = extractShortSourceId(rawSrcId);
+  if (shortId && lookup.ids[shortId]) return true;
+  var norm = normalizeJournalName(sourceName || '');
+  return Boolean(norm && lookup.names[norm]);
+}
+
+function formatStarReason(isTopJournal, isTopAuthor) {
+  if (isTopJournal && isTopAuthor) return 'Tạp chí T1 · Tác giả theo dõi';
+  if (isTopJournal) return 'Tạp chí T1';
+  if (isTopAuthor) return 'Tác giả theo dõi';
+  return '';
+}
+
 function extractShortSourceId(raw) {
   if (!raw) return '';
   var m = raw.match(/(S\d+)\b/i);
   return m ? m[1].toUpperCase() : '';
 }
+function getOrCreateWatchListSheet(ss) {
+  var sheet = ss.getSheetByName(CONFIG.WATCH_LIST_TAB);
+  if (!sheet) {
+    sheet = ss.insertSheet(CONFIG.WATCH_LIST_TAB);
+    sheet.getRange('A1:F1').setValues([
+      ['Active', 'Type', 'Query_or_Name', 'OpenAlex_ID', 'Language', 'Note']
+    ]);
+    sheet.setFrozenRows(1);
+    var checkboxRule = SpreadsheetApp.newDataValidation().requireCheckbox().build();
+    sheet.getRange('A2:A100').setDataValidation(checkboxRule);
+    var typeRule = SpreadsheetApp.newDataValidation().requireValueInList(['author', 'keyword'], true).build();
+    sheet.getRange('B2:B100').setDataValidation(typeRule);
+  }
+  return sheet;
+}
+
+function extractShortAuthorId(raw) {
+  if (!raw) return '';
+  var m = String(raw).match(/(A\d+)\b/i);
+  return m ? m[1].toUpperCase() : '';
+}
+
+function resolveOpenAlexAuthorByName(name) {
+  try {
+    var apiKey = getOpenAlexApiKey();
+    var url = 'https://api.openalex.org/authors?search=' + encodeURIComponent(name) +
+      '&per-page=5&select=id,display_name,cited_by_count';
+    if (apiKey) url += '&api_key=' + encodeURIComponent(apiKey);
+    var resp = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+    if (resp.getResponseCode() !== 200) return null;
+    var data = JSON.parse(resp.getContentText());
+    var results = data.results || [];
+    if (results.length === 0) return null;
+
+    var low = String(name).trim().toLowerCase();
+    var best = results[0];
+    for (var i = 0; i < results.length; i++) {
+      if (String(results[i].display_name || '').trim().toLowerCase() === low) {
+        best = results[i];
+        break;
+      }
+    }
+    var shortId = String(best.id || '').split('/').pop();
+    return shortId ? { id: shortId, display_name: best.display_name || name } : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function readWatchListAndResolve(ss, resolveMissing) {
+  var sheet = ss.getSheetByName(CONFIG.WATCH_LIST_TAB);
+  if (!sheet || sheet.getLastRow() < 2) {
+    return { authors: [], keywords: [], total_active: 0, auto_resolved: 0 };
+  }
+  var lastRow = sheet.getLastRow();
+  var vals = sheet.getRange(2, 1, lastRow - 1, 6).getValues();
+  var authors = [];
+  var keywords = [];
+  var autoResolved = 0;
+
+  for (var i = 0; i < vals.length; i++) {
+    var rowIdx = i + 2;
+    var activeVal = vals[i][0];
+    var isActive = (activeVal === true || String(activeVal).trim().toUpperCase() === 'TRUE');
+    var kind = String(vals[i][1] || '').trim().toLowerCase();
+    var queryOrName = String(vals[i][2] || '').trim();
+    var oaId = extractShortAuthorId(String(vals[i][3] || '').trim());
+    var lang = String(vals[i][4] || '').trim().toLowerCase();
+    if (lang === 'all' || lang === 'any' || lang === '*') lang = '';
+    var note = String(vals[i][5] || '').trim();
+
+    if (!isActive || !queryOrName) continue;
+
+    if (kind === 'author' || kind === 'tac gia' || kind === 'tác giả') {
+      if (!oaId && resolveMissing) {
+        var resolved = resolveOpenAlexAuthorByName(queryOrName);
+        if (resolved && resolved.id) {
+          oaId = resolved.id;
+          sheet.getRange(rowIdx, 4).setValue(oaId);
+          autoResolved++;
+        }
+      }
+      if (oaId) {
+        authors.push({
+          row: rowIdx,
+          name: queryOrName,
+          openalex_id: oaId,
+          language: lang,
+          note: note
+        });
+      }
+    } else if (kind === 'keyword' || kind === 'tu khoa' || kind === 'từ khóa' || kind === 'query') {
+      keywords.push({
+        row: rowIdx,
+        query: queryOrName,
+        label: queryOrName.replace(/["()]/g, '').replace(/\s+OR\s+/gi, ' / ').trim(),
+        language: lang,
+        note: note
+      });
+    }
+  }
+
+  return {
+    authors: authors,
+    keywords: keywords,
+    total_active: authors.length + keywords.length,
+    auto_resolved: autoResolved
+  };
+}
+
 
 function buildStatusPayload(ssOpt) {
   var ss = ssOpt || getSpreadsheet();
@@ -355,6 +513,7 @@ function buildStatusPayload(ssOpt) {
   var pendingDays = Math.max(0, daysBetweenYmd(state.last_completed_date, todayJst));
 
   var journalsInfo = readJournalListAndResolve(ss, false);
+  var watchInfo = readWatchListAndResolve(ss, false);
   var blockList = readBlockList(ss);
 
   return {
@@ -371,6 +530,9 @@ function buildStatusPayload(ssOpt) {
     source_mode: state.source_mode,
     openalex_lookback_years: state.openalex_lookback_years,
     active_journal_count: journalsInfo.active.length,
+    active_author_count: watchInfo.authors.length,
+    active_keyword_count: watchInfo.keywords.length,
+    active_watch_count: watchInfo.total_active,
     block_list_count: blockList.length,
     has_openalex_key: Boolean((props.getProperty('OPENALEX_API_KEY') || '').trim()),
     cloud_draft: readCloudDraftSummary(ss)
@@ -456,9 +618,13 @@ function handleScanNext(req) {
 
   var blockList = readBlockList(ss);
   var journalInfo = readJournalListAndResolve(ss, true);
+  var watchInfo = readWatchListAndResolve(ss, true);
+  var topJournalLookup = buildTopJournalLookup(journalInfo.active);
+  var latestScanYear = parseYmd(targetEmailDate).y;
 
-  // 1. Fetch OpenAlex works across active Journal_List for 5-year window
-  var oaScan = fetchOpenAlexForDate(targetEmailDate, lookbackYears, journalInfo.active, blockList);
+  // 1. Fetch OpenAlex works across active Journal_List + Watch_List (authors & keywords)
+  var oaScan = fetchOpenAlexForDate(targetEmailDate, lookbackYears, journalInfo.active, blockList, topJournalLookup);
+  var watchScan = fetchOpenAlexWatchForDate(targetEmailDate, lookbackYears, watchInfo, blockList, topJournalLookup);
 
   // 2. Fetch Gmail alerts if mode requires Gmail or Scholar
   var gmailScan = {
@@ -472,12 +638,25 @@ function handleScanNext(req) {
     gmailScan = fetchPaperEmailsForDate(targetEmailDate, blockList, scholarOnly);
   }
 
-  // 3. Build cards directly from OpenAlex (full abstract) & Gmail/Scholar (deterministic parser)
-  var oaArticles = oaScan.works.length > 0 ? buildOpenAlexArticles(oaScan.works) : [];
+  // 3. Build cards directly from OpenAlex (journals + Watch_List) & optional Gmail/Scholar
+  var oaArticles = oaScan.works.length > 0 ? buildOpenAlexArticles(oaScan.works, 'OpenAlex') : [];
+  var watchArticles = watchScan.works.length > 0 ? buildOpenAlexArticles(watchScan.works, 'Theo dõi') : [];
   var gmArticles = gmailScan.regular_emails.length > 0 ? extractArticlesFromEmails(gmailScan.regular_emails) : [];
 
-  // 4. Merge, deduplicate across OpenAlex + Gmail, shuffle & spread by source, assign <DDMM>-<XX>
-  var cards = mergeDeduplicateAndAssignIds(oaArticles, gmArticles, extractionCode, blockList);
+  // 4. Merge, deduplicate across journals + watch + Gmail, shuffle & spread by source, assign <DDMM>-<XX>
+  var cards = mergeDeduplicateAndAssignIds(
+    oaArticles.concat(watchArticles),
+    gmArticles,
+    extractionCode,
+    blockList,
+    topJournalLookup,
+    latestScanYear
+  );
+
+  var starredCount = 0;
+  for (var sc = 0; sc < cards.length; sc++) {
+    if (cards[sc] && cards[sc].is_starred) starredCount++;
+  }
 
   return {
     ok: true,
@@ -485,17 +664,22 @@ function handleScanNext(req) {
     queue_date: queueDate,
     extraction_code: extractionCode,
     target_email_date: targetEmailDate,
+    latest_scan_year: latestScanYear,
     source_mode: sourceMode,
     openalex_lookback_years: lookbackYears,
     openalex_truncated: oaScan.truncated,
+    watch_truncated: watchScan.truncated,
     auto_resolved_journals: journalInfo.auto_resolved,
+    auto_resolved_authors: watchInfo.auto_resolved,
     target_dates_scanned: oaScan.target_dates,
     counts: {
       total_emails: gmailScan.regular_emails.length + gmailScan.skipped_excluded.length,
       regular_emails: gmailScan.regular_emails.length,
       skipped_excluded: gmailScan.skipped_excluded.length,
       openalex_articles: oaArticles.length,
+      watch_articles: watchArticles.length,
       gmail_articles: gmArticles.length,
+      starred_articles: starredCount,
       articles: cards.length
     },
     all_scanned_message_ids: gmailScan.all_scanned_message_ids,
@@ -544,7 +728,7 @@ function resolveOpenAlexSourceByName(name) {
   }
 }
 
-function fetchOpenAlexForDate(targetYmd, lookbackYears, activeJournals, blockList) {
+function fetchOpenAlexForDate(targetYmd, lookbackYears, activeJournals, blockList, topJournalLookup) {
   var parts = parseYmd(targetYmd);
   var targetDates = [];
   var minYear = parts.y - Math.max(1, lookbackYears) + 1;
@@ -619,13 +803,17 @@ function fetchOpenAlexForDate(targetYmd, lookbackYears, activeJournals, blockLis
 
         seenWorkIds[w.id] = true;
         var absText = reconstructAbstract(w.abstract_inverted_index);
-        works.push({
+        var oaWork = {
           id: w.id,
           year: Number(w.publication_year) || Number(String(w.publication_date || '').slice(0, 4)) || parts.y,
           title: String(w.display_name).trim(),
           source: srcName,
           abstract_text: absText.slice(0, CONFIG.MAX_ABSTRACT_CHARS)
-        });
+        };
+        if (isWorkFromTopJournal(w, srcName, topJournalLookup)) {
+          oaWork.is_top_journal = true;
+        }
+        works.push(oaWork);
 
         if (works.length >= CONFIG.MAX_OPENALEX_PER_DAY) {
           truncated = true;
@@ -664,19 +852,212 @@ function reconstructAbstract(invertedIndex) {
   return out.join(' ').replace(/\s+/g, ' ').trim();
 }
 
-function buildOpenAlexArticles(works) {
+
+function formatWatchSourceName(w) {
+  var srcName = (w.primary_location && w.primary_location.source && w.primary_location.source.display_name)
+    ? String(w.primary_location.source.display_name).trim()
+    : '';
+  if (srcName) return srcName;
+  var wt = String(w.type || '').toLowerCase();
+  if (wt === 'book-chapter') return 'Book Chapter (OpenAlex)';
+  if (wt === 'preprint') return 'Preprint (OpenAlex)';
+  return 'OpenAlex';
+}
+
+function appendUniqueToken(existing, token, sep) {
+  var t = String(token || '').trim();
+  if (!t) return existing || '';
+  if (!existing) return t;
+  var parts = existing.split(sep).map(function(x) { return x.trim(); });
+  for (var i = 0; i < parts.length; i++) {
+    if (parts[i].toLowerCase() === t.toLowerCase()) return existing;
+  }
+  return existing + sep + t;
+}
+
+function fetchOpenAlexWatchForDate(targetYmd, lookbackYears, watchInfo, blockList, topJournalLookup) {
+  var parts = parseYmd(targetYmd);
+  var targetDates = [];
+  var minYear = parts.y - Math.max(1, lookbackYears) + 1;
+  for (var yr = parts.y; yr >= minYear; yr--) {
+    if (isValidYmd(yr, parts.m, parts.d)) {
+      targetDates.push(formatYmdParts(yr, parts.m, parts.d));
+    }
+  }
+
+  var authors = (watchInfo && watchInfo.authors) ? watchInfo.authors : [];
+  var keywords = (watchInfo && watchInfo.keywords) ? watchInfo.keywords : [];
+  if (targetDates.length === 0 || (authors.length === 0 && keywords.length === 0)) {
+    return { target_dates: targetDates, works: [], truncated: false };
+  }
+
+  var dateExpr = targetDates.join('|');
+  var typeExpr = 'article|review|editorial|book-chapter|preprint';
+  var apiKey = getOpenAlexApiKey();
+  var maxWatch = CONFIG.MAX_WATCH_PER_DAY || 80;
+  var byWorkId = {};
+  var works = [];
+  var truncated = false;
+
+  function recordWatchWork(w, originTag, matchLabel) {
+    if (!w || !w.id || !w.display_name) return;
+    var srcName = formatWatchSourceName(w);
+    if (isBlockedName(srcName, blockList)) return;
+    var topJournal = isWorkFromTopJournal(w, srcName, topJournalLookup);
+    var topAuthor = (originTag === 'Tác giả');
+
+    if (byWorkId[w.id]) {
+      var ex = byWorkId[w.id];
+      ex.origin = appendUniqueToken(ex.origin, originTag, ' + ');
+      if (matchLabel) ex.watch_match = appendUniqueToken(ex.watch_match, matchLabel, ' · ');
+      if (topJournal) ex.is_top_journal = true;
+      if (topAuthor) ex.is_top_author = true;
+      return;
+    }
+    if (works.length >= maxWatch) {
+      truncated = true;
+      return;
+    }
+    var absText = reconstructAbstract(w.abstract_inverted_index);
+    var item = {
+      id: w.id,
+      year: Number(w.publication_year) || Number(String(w.publication_date || '').slice(0, 4)) || parts.y,
+      title: String(w.display_name).trim(),
+      source: srcName,
+      abstract_text: absText.slice(0, CONFIG.MAX_ABSTRACT_CHARS),
+      origin: originTag,
+      watch_match: matchLabel || ''
+    };
+    if (topJournal) item.is_top_journal = true;
+    if (topAuthor) item.is_top_author = true;
+    byWorkId[w.id] = item;
+    works.push(item);
+  }
+
+  // A. Followed authors grouped by language filter
+  var authorNameById = {};
+  var authorsByLang = {};
+  for (var a = 0; a < authors.length; a++) {
+    var au = authors[a];
+    authorNameById[au.openalex_id] = au.name;
+    var lk = au.language || '';
+    if (!authorsByLang[lk]) authorsByLang[lk] = [];
+    authorsByLang[lk].push(au.openalex_id);
+  }
+
+  var langKeys = Object.keys(authorsByLang);
+  var chunkSize = CONFIG.OPENALEX_AUTHOR_CHUNK_SIZE || 25;
+  for (var li = 0; li < langKeys.length; li++) {
+    var lang = langKeys[li];
+    var ids = authorsByLang[lang];
+    for (var c = 0; c < ids.length; c += chunkSize) {
+      if (works.length >= maxWatch) {
+        truncated = true;
+        break;
+      }
+      var chunk = ids.slice(c, c + chunkSize);
+      var filterExpr = 'authorships.author.id:' + chunk.join('|') +
+        ',publication_date:' + dateExpr +
+        ',type:' + typeExpr;
+      if (lang) filterExpr += ',language:' + lang;
+
+      var url = 'https://api.openalex.org/works?filter=' + encodeURIComponent(filterExpr) +
+        '&per-page=50&sort=publication_year:desc' +
+        '&select=id,display_name,publication_year,publication_date,type,primary_location,authorships,abstract_inverted_index';
+      if (apiKey) url += '&api_key=' + encodeURIComponent(apiKey);
+
+      try {
+        var resp = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+        if (resp.getResponseCode() < 200 || resp.getResponseCode() >= 300) continue;
+        var data = JSON.parse(resp.getContentText());
+        var results = data.results || [];
+        if (data.meta && Number(data.meta.count) > results.length) truncated = true;
+
+        for (var r = 0; r < results.length; r++) {
+          var w = results[r];
+          var matchedNames = [];
+          var ships = Array.isArray(w.authorships) ? w.authorships : [];
+          for (var s = 0; s < ships.length; s++) {
+            var aidRaw = ships[s] && ships[s].author && ships[s].author.id ? ships[s].author.id : '';
+            var shortAid = extractShortAuthorId(aidRaw);
+            if (shortAid && authorNameById[shortAid] && matchedNames.indexOf(authorNameById[shortAid]) === -1) {
+              matchedNames.push(authorNameById[shortAid]);
+            }
+          }
+          var label = matchedNames.length > 0 ? matchedNames.join(', ') : '';
+          recordWatchWork(w, 'Tác giả', label);
+        }
+      } catch (eAu) {
+        continue;
+      }
+    }
+  }
+
+  // B. Followed keywords (title & abstract search)
+  for (var k = 0; k < keywords.length; k++) {
+    if (works.length >= maxWatch) {
+      truncated = true;
+      break;
+    }
+    var kwObj = keywords[k];
+    var rawKw = kwObj.query;
+    var hasOps = /["()]|\b(?:OR|AND|NOT)\b/.test(rawKw);
+    var kwExpr = hasOps ? ('(' + rawKw + ')') : ('"' + rawKw.replace(/"/g, '') + '"');
+    var kwFilter = 'title_and_abstract.search:' + kwExpr +
+      ',publication_date:' + dateExpr +
+      ',type:' + typeExpr;
+    if (kwObj.language) kwFilter += ',language:' + kwObj.language;
+
+    var kwUrl = 'https://api.openalex.org/works?filter=' + encodeURIComponent(kwFilter) +
+      '&per-page=30&sort=publication_year:desc' +
+      '&select=id,display_name,publication_year,publication_date,type,primary_location,abstract_inverted_index';
+    if (apiKey) kwUrl += '&api_key=' + encodeURIComponent(apiKey);
+
+    try {
+      var kResp = UrlFetchApp.fetch(kwUrl, { muteHttpExceptions: true });
+      if (kResp.getResponseCode() < 200 || kResp.getResponseCode() >= 300) continue;
+      var kData = JSON.parse(kResp.getContentText());
+      var kResults = kData.results || [];
+      if (kData.meta && Number(kData.meta.count) > kResults.length) truncated = true;
+
+      for (var kr = 0; kr < kResults.length; kr++) {
+        recordWatchWork(kResults[kr], 'Từ khóa', kwObj.label);
+      }
+    } catch (eKw) {
+      continue;
+    }
+  }
+
+  return {
+    target_dates: targetDates,
+    works: works,
+    truncated: truncated
+  };
+}
+
+function buildOpenAlexArticles(works, defaultOrigin) {
   var out = [];
   for (var i = 0; i < works.length; i++) {
     var w = works[i];
     var abs = String(w.abstract_text || '').trim();
-    out.push({
+    var obj = {
       year: w.year,
       title: w.title,
       source: w.source,
       abstract: abs,
       summary: abs || ('Published in ' + w.source + ' (' + w.year + ').'),
-      origin: 'OpenAlex'
-    });
+      origin: w.origin || defaultOrigin || 'OpenAlex'
+    };
+    if (w.watch_match) {
+      obj.watch_match = String(w.watch_match).trim();
+    }
+    if (w.is_top_journal) {
+      obj.is_top_journal = true;
+    }
+    if (w.is_top_author) {
+      obj.is_top_author = true;
+    }
+    out.push(obj);
   }
   return out;
 }
@@ -997,7 +1378,7 @@ function normalizePaperTitle(raw) {
     .trim();
 }
 
-function mergeDeduplicateAndAssignIds(oaArticles, gmailArticles, extractionCode, blockList) {
+function mergeDeduplicateAndAssignIds(oaArticles, gmailArticles, extractionCode, blockList, topJournalLookup, latestScanYear) {
   var combined = [];
   for (var i = 0; i < oaArticles.length; i++) combined.push(oaArticles[i]);
   for (var j = 0; j < gmailArticles.length; j++) combined.push(gmailArticles[j]);
@@ -1014,6 +1395,9 @@ function mergeDeduplicateAndAssignIds(oaArticles, gmailArticles, extractionCode,
     var abstractText = String(a.abstract || '').trim();
     var year = Number(a.year) || 0;
     var origin = String(a.origin || 'OpenAlex').trim();
+    var watchMatch = String(a.watch_match || '').trim();
+    var isTopJournal = Boolean(a.is_top_journal) || isWorkFromTopJournal(null, source, topJournalLookup);
+    var isTopAuthor = Boolean(a.is_top_author) || (origin.indexOf('Tác giả') !== -1);
 
     var lowTitle = title.toLowerCase();
     if (/^(?:editorial board|reviewer acknowledg|acknowledg(?:e)?ments?\b|erratum|corrigendum)/i.test(lowTitle)) {
@@ -1028,9 +1412,15 @@ function mergeDeduplicateAndAssignIds(oaArticles, gmailArticles, extractionCode,
 
     if (seenByNorm[norm]) {
       var existing = seenByNorm[norm];
-      if (existing.origin.indexOf(origin) === -1) {
-        existing.origin = existing.origin + ' + ' + origin;
+      var originParts = origin.split(' + ');
+      for (var op = 0; op < originParts.length; op++) {
+        existing.origin = appendUniqueToken(existing.origin, originParts[op], ' + ');
       }
+      if (watchMatch) {
+        existing.watch_match = appendUniqueToken(existing.watch_match || '', watchMatch, ' · ');
+      }
+      if (isTopJournal) existing.is_top_journal = true;
+      if (isTopAuthor) existing.is_top_author = true;
       if (abstractText.length > (existing.abstract || '').length) {
         existing.abstract = abstractText;
       }
@@ -1052,17 +1442,32 @@ function mergeDeduplicateAndAssignIds(oaArticles, gmailArticles, extractionCode,
     if (abstractText) {
       entry.abstract = abstractText;
     }
+    if (watchMatch) {
+      entry.watch_match = watchMatch;
+    }
+    if (isTopJournal) {
+      entry.is_top_journal = true;
+    }
+    if (isTopAuthor) {
+      entry.is_top_author = true;
+    }
     seenByNorm[norm] = entry;
     clean.push(entry);
   }
 
   clean = shuffleAndSpreadBySource(clean);
 
+  var targetYr = Number(latestScanYear) || 0;
   var use3Digits = clean.length >= 100;
   for (var idx = 0; idx < clean.length; idx++) {
     var num = String(idx + 1);
     var pad = use3Digits ? ('000' + num).slice(-3) : ('00' + num).slice(-2);
-    clean[idx].paper_id = extractionCode + '-' + pad;
+    var card = clean[idx];
+    card.paper_id = extractionCode + '-' + pad;
+    if (targetYr > 0 && Number(card.year) >= targetYr && (card.is_top_journal || card.is_top_author)) {
+      card.is_starred = true;
+      card.star_reason = formatStarReason(Boolean(card.is_top_journal), Boolean(card.is_top_author));
+    }
   }
 
   return clean;

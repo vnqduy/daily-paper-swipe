@@ -3,30 +3,41 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#4F46E5" />
+  <meta name="theme-color" content="#F5F1E8" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>Daily Paper Swipe</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #f7f6f2;
-      --surface: #ffffff;
-      --surface-soft: #f1efe9;
-      --ink: #18181b;
-      --muted: #64748b;
-      --border: #e5e2d9;
-      --accent: #4f46e5;
-      --accent-soft: #eef2ff;
-      --save: #10b981;
-      --save-soft: #ecfdf5;
-      --skip: #ef4444;
-      --skip-soft: #fef2f2;
-      --warn: #d97706;
-      --warn-soft: #fffbeb;
-      --shadow: 0 14px 34px rgba(24, 24, 27, 0.08);
-      --radius: 22px;
+      --bg: #f5f1e8;
+      --surface: #fbf9f4;
+      --surface-soft: #ede7da;
+      --ink: #1e1b18;
+      --ink-body: #322d27;
+      --muted: #665e53;
+      --border: #d8cfc0;
+      --border-strong: #bfb39f;
+      --accent: #6e3b2b;
+      --accent-soft: #f0e6e1;
+      --accent-ink: #fbf9f4;
+      --save: #2d5a47;
+      --save-soft: #e6efe9;
+      --skip: #6f3b36;
+      --skip-soft: #f3e8e7;
+      --warn: #7c5821;
+      --warn-soft: #f4ecd9;
+      --star: #9a6b25;
+      --shadow: 0 2px 10px rgba(30, 27, 24, 0.04);
+      --radius: 4px;
+      --ff-serif: "Source Serif 4", Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+      --ff-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --ff-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
     * {
@@ -40,57 +51,106 @@
       height: 100%;
       background: var(--bg);
       color: var(--ink);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-family: var(--ff-sans);
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
       overscroll-behavior: none;
     }
 
+    button, input, select {
+      font-family: inherit;
+    }
+
+    code {
+      font-family: var(--ff-mono);
+      font-size: 0.86em;
+      background: var(--surface-soft);
+      padding: 1px 5px;
+      border-radius: 2px;
+      color: var(--ink);
+    }
+
     .app-shell {
-      max-width: 480px;
+      max-width: 520px;
       margin: 0 auto;
       height: 100dvh;
       display: flex;
       flex-direction: column;
-      padding: env(safe-area-inset-top, 12px) 16px env(safe-area-inset-bottom, 14px);
+      padding: env(safe-area-inset-top, 10px) 16px env(safe-area-inset-bottom, 14px);
     }
 
+    /* Editorial Masthead */
     .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 2px 12px;
+      padding: 12px 0 11px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border-strong);
+      box-shadow: 0 3px 0 -2px var(--border);
       flex-shrink: 0;
+      gap: 10px;
     }
 
     .brand {
       display: flex;
       align-items: center;
       gap: 10px;
-      font-weight: 700;
-      font-size: 1.05rem;
-      letter-spacing: -0.01em;
+      min-width: 0;
     }
 
     .brand img {
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
+      width: 28px;
+      height: 28px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .brand-title {
+      font-family: var(--ff-serif);
+      font-weight: 600;
+      font-size: 1.16rem;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+
+    .brand-sub {
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
     .icon-btn {
-      border: 1px solid var(--border);
-      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      background: transparent;
       color: var(--ink);
-      border-radius: 12px;
-      padding: 8px 12px;
-      font-size: 0.88rem;
-      font-weight: 600;
+      border-radius: var(--radius);
+      padding: 6px 11px;
+      font-size: 0.82rem;
+      font-weight: 500;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
     }
 
-    .icon-btn:active { transform: scale(0.97); }
+    .icon-btn:hover { background: var(--surface); border-color: var(--ink); }
+    .icon-btn:active { background: var(--surface-soft); }
 
     .screen {
       display: none;
@@ -101,6 +161,12 @@
 
     .screen.active { display: flex; }
 
+    #screenHome {
+      overflow-y: auto;
+      padding-bottom: 10px;
+    }
+
+    /* Editorial Panels */
     .home-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -110,17 +176,42 @@
       margin-bottom: 12px;
     }
 
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-title {
+      font-family: var(--ff-serif);
+      font-weight: 600;
+      font-size: 1.05rem;
+      color: var(--ink);
+    }
+
     .stat-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 12px;
+      margin-top: 2px;
     }
 
     .stat-box {
-      background: var(--surface-soft);
-      border-radius: 14px;
-      padding: 11px 13px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      min-width: 0;
+    }
+
+    .stat-box:nth-child(2) {
+      padding-right: 12px;
+      border-right: 1px solid var(--border);
+    }
+
+    .stat-box:nth-child(3) {
+      padding-left: 14px;
     }
 
     .stat-box.wide {
@@ -128,120 +219,158 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 10px;
+    }
+
+    .stat-box:last-child {
+      border-bottom: none;
+      padding-bottom: 2px;
     }
 
     .stat-label {
-      font-size: 0.76rem;
+      font-size: 0.72rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
       color: var(--muted);
-      font-weight: 600;
-      margin-bottom: 4px;
+      font-weight: 500;
+      margin-bottom: 3px;
     }
 
     .stat-val {
-      font-size: 1.08rem;
-      font-weight: 700;
+      font-family: var(--ff-serif);
+      font-size: 1.15rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
       letter-spacing: -0.01em;
+      color: var(--ink);
     }
 
+    .stat-mode {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+
+    .stat-watch-line {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+      display: none;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Quiet Editorial Badges */
     .badge {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      font-size: 0.74rem;
-      font-weight: 700;
-      padding: 4px 9px;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--accent);
+      gap: 4px;
+      font-size: 0.7rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 2px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
 
-    .badge.ok { background: var(--save-soft); color: #047857; }
-    .badge.warn { background: var(--warn-soft); color: #b45309; }
-    .badge.oa { background: #ecfeff; color: #0e7490; }
-    .badge.gm { background: #fef2f2; color: #be123c; }
+    .badge.ok { background: var(--save-soft); border-color: #c2d6c9; color: var(--save); }
+    .badge.warn { background: var(--warn-soft); border-color: #e0cfa9; color: var(--warn); }
+    .badge.oa { background: var(--surface-soft); border-color: var(--border); color: var(--ink-body); }
+    .badge.watch { background: var(--accent-soft); border-color: #dec8be; color: var(--accent); }
+    .badge.gm { background: var(--skip-soft); border-color: #e2c9c6; color: var(--skip); }
 
+    /* Buttons */
     .primary-btn {
       width: 100%;
-      border: none;
-      border-radius: 16px;
-      padding: 16px 18px;
-      font-size: 1.02rem;
-      font-weight: 700;
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 13px 16px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
       background: var(--accent);
-      color: #ffffff;
+      color: var(--accent-ink);
       cursor: pointer;
-      box-shadow: 0 10px 24px rgba(79, 70, 229, 0.25);
-      transition: transform 0.12s ease, opacity 0.15s ease;
+      transition: background-color 0.14s ease, opacity 0.14s ease;
     }
 
-    .primary-btn:active { transform: scale(0.985); }
-    .primary-btn:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
-    .primary-btn.save-green { background: var(--save); box-shadow: 0 10px 24px rgba(16, 185, 129, 0.25); }
-
-    .deck-toolbar {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 6px;
-      flex-shrink: 0;
-    }
-
-    .tool-btn {
-      flex: 1;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--ink);
-      border-radius: 11px;
-      padding: 7px 10px;
-      font-size: 0.82rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-    }
-
-    .tool-btn:active { transform: scale(0.97); }
+    .primary-btn:hover:not(:disabled) { background: #5a2f22; border-color: #5a2f22; }
+    .primary-btn:active:not(:disabled) { opacity: 0.9; }
+    .primary-btn:disabled { opacity: 0.48; cursor: not-allowed; }
+    .primary-btn.save-green { background: var(--save); border-color: var(--save); }
+    .primary-btn.save-green:hover:not(:disabled) { background: #234738; border-color: #234738; }
+    .primary-btn.ink-btn { background: var(--ink); border-color: var(--ink); }
+    .primary-btn.ink-btn:hover:not(:disabled) { background: #342f29; border-color: #342f29; }
 
     .secondary-btn {
       width: 100%;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 13px 16px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 11px 14px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      background: transparent;
       color: var(--ink);
       cursor: pointer;
-      margin-top: 10px;
+      margin-top: 8px;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
     }
 
+    .secondary-btn:hover { background: var(--surface-soft); border-color: var(--ink); }
+
     .resume-banner {
-      background: #eef2ff;
-      border: 1px solid #c7d2fe;
-      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius);
       padding: 14px 16px;
       margin-bottom: 12px;
     }
 
-    .resume-banner h3 { margin: 0 0 6px; font-size: 0.95rem; color: #3730a3; }
-    .resume-banner p { margin: 0 0 10px; font-size: 0.84rem; color: #4338ca; }
+    .resume-banner h3 {
+      font-family: var(--ff-serif);
+      margin: 0 0 4px;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .resume-banner p {
+      margin: 0 0 12px;
+      font-size: 0.83rem;
+      color: var(--muted);
+      line-height: 1.45;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .next-queue-title {
+      font-family: var(--ff-serif);
+      font-size: 1.28rem;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 6px;
+      font-variant-numeric: tabular-nums;
+    }
 
     /* Swipe Screen */
     .deck-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 6px;
+      gap: 10px;
+      margin-bottom: 8px;
       flex-shrink: 0;
     }
 
     .progress-wrap {
       flex: 1;
-      height: 7px;
+      height: 2px;
       background: var(--border);
-      border-radius: 999px;
       overflow: hidden;
     }
 
@@ -251,6 +380,32 @@
       background: var(--accent);
       transition: width 0.2s ease;
     }
+
+    .deck-toolbar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-shrink: 0;
+    }
+
+    .tool-btn {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      border-radius: var(--radius);
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: color 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+    }
+
+    .tool-btn:hover { color: var(--ink); border-color: var(--border-strong); background: var(--surface); }
 
     .deck-banners {
       display: flex;
@@ -264,17 +419,18 @@
       position: relative;
       flex: 1;
       min-height: 0;
-      margin: 4px 0 12px;
+      margin: 2px 0 12px;
     }
 
     .swipe-card {
       position: absolute;
       inset: 0;
       background: var(--surface);
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-strong);
+      border-top: 2px solid var(--ink);
       border-radius: var(--radius);
       box-shadow: var(--shadow);
-      padding: 20px;
+      padding: 18px 20px 16px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -285,44 +441,45 @@
     }
 
     .swipe-card.under {
-      transform: scale(0.955) translateY(10px);
+      transform: translateY(6px) scale(0.985);
       opacity: 0.72;
       pointer-events: none;
-      box-shadow: 0 6px 18px rgba(24, 24, 27, 0.05);
+      border-top-color: var(--border-strong);
+      box-shadow: none;
     }
 
     .swipe-card.animating {
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
     }
 
+    /* Quiet upright swipe indicator (replaces tilted rubber stamp) */
     .stamp {
       position: absolute;
-      top: 22px;
-      padding: 6px 14px;
-      border-radius: 10px;
-      font-size: 1.05rem;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      border: 3px solid;
+      top: 14px;
+      padding: 4px 12px;
+      border-radius: 2px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      border: 1px solid;
       opacity: 0;
       pointer-events: none;
       z-index: 5;
     }
 
     .stamp.save {
-      left: 20px;
-      color: var(--save);
-      border-color: var(--save);
-      background: rgba(236, 253, 245, 0.92);
-      transform: rotate(-10deg);
+      left: 18px;
+      color: var(--accent-ink);
+      border-color: var(--accent);
+      background: var(--accent);
     }
 
     .stamp.skip {
-      right: 20px;
-      color: var(--skip);
-      border-color: var(--skip);
-      background: rgba(254, 242, 242, 0.92);
-      transform: rotate(10deg);
+      right: 18px;
+      color: var(--ink);
+      border-color: var(--border-strong);
+      background: var(--surface-soft);
     }
 
     .card-meta {
@@ -330,49 +487,113 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 12px;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
     }
 
     .paper-id {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.84rem;
-      font-weight: 700;
+      font-family: var(--ff-mono);
+      font-size: 0.76rem;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
       color: var(--muted);
-      background: var(--surface-soft);
-      padding: 4px 10px;
-      border-radius: 8px;
+      white-space: nowrap;
+    }
+
+    .card-year {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.76rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .card-year.is-starred {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .star-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 13px;
+      height: 13px;
+      color: var(--star);
+      flex-shrink: 0;
+      padding: 0;
+      margin: 0;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      vertical-align: middle;
+    }
+
+    .star-mark svg {
+      width: 11px;
+      height: 11px;
+      display: block;
+      fill: currentColor;
+    }
+
+    .review-id-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
     }
 
     .card-body {
       flex: 1;
       overflow-y: auto;
-      padding-right: 2px;
+      padding-right: 4px;
       padding-bottom: 8px;
       touch-action: pan-y;
       -webkit-overflow-scrolling: touch;
     }
 
-    .card-source {
-      font-size: 0.86rem;
-      font-weight: 700;
+    .card-watch {
+      font-size: 0.74rem;
+      font-weight: 500;
       color: var(--accent);
+      margin-bottom: 5px;
+      line-height: 1.3;
+    }
+
+    .card-source {
+      font-size: 0.73rem;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--muted);
       margin-bottom: 10px;
       line-height: 1.35;
     }
 
     .card-title {
-      font-size: 1.24rem;
-      font-weight: 800;
-      line-height: 1.32;
-      letter-spacing: -0.015em;
-      margin: 0 0 14px;
+      font-family: var(--ff-serif);
+      font-size: 1.36rem;
+      font-weight: 600;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+      margin: 0;
       color: var(--ink);
     }
 
+    .card-rule {
+      width: 38px;
+      height: 1px;
+      background: var(--border-strong);
+      margin: 14px 0 12px;
+    }
+
     .abstract-label {
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.06em;
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.09em;
       text-transform: uppercase;
       color: var(--muted);
       margin: 0 0 6px;
@@ -380,8 +601,8 @@
 
     .card-abstract {
       font-size: 0.94rem;
-      line-height: 1.62;
-      color: #27272a;
+      line-height: 1.68;
+      color: var(--ink-body);
       margin: 0;
       white-space: pre-wrap;
       user-select: text;
@@ -389,107 +610,127 @@
     }
 
     .card-no-abstract {
-      font-size: 0.9rem;
-      line-height: 1.5;
+      font-family: var(--ff-serif);
+      font-size: 0.92rem;
+      line-height: 1.55;
       color: var(--muted);
       font-style: italic;
       margin: 0;
     }
 
     .note-box {
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px dashed var(--border);
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
       flex-shrink: 0;
     }
 
     .note-input {
       width: 100%;
-      border: 1px solid var(--border);
-      background: var(--surface-soft);
-      border-radius: 12px;
-      padding: 10px 12px;
-      font-size: 0.9rem;
+      border: 1px solid transparent;
+      border-bottom: 1px solid var(--border-strong);
+      background: transparent;
+      border-radius: 0;
+      padding: 7px 2px;
+      font-size: 0.86rem;
       color: var(--ink);
       outline: none;
+      transition: border-color 0.14s ease, background-color 0.14s ease;
     }
 
-    .note-input:focus { border-color: var(--accent); background: var(--surface); }
+    .note-input::placeholder { color: var(--muted); opacity: 0.8; }
+    .note-input:focus { border-bottom-color: var(--accent); background: var(--bg); padding: 7px 6px; }
+    .note-input[readonly] { color: var(--muted); border-bottom-style: dotted; }
 
     .actions-bar {
       display: grid;
       grid-template-columns: 1fr auto 1fr;
-      gap: 10px;
-      align-items: center;
+      gap: 8px;
+      align-items: stretch;
       flex-shrink: 0;
       padding-top: 2px;
     }
 
     .act-btn {
-      border: none;
-      border-radius: 16px;
-      padding: 14px 12px;
-      font-size: 0.98rem;
-      font-weight: 700;
+      border-radius: var(--radius);
+      padding: 12px 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
+      transition: background-color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
     }
 
-    .act-btn:active { transform: scale(0.96); }
-    .act-skip { background: var(--skip-soft); color: #dc2626; border: 1px solid #fecaca; }
-    .act-save { background: var(--save-soft); color: #059669; border: 1px solid #a7f3d0; }
-    .act-undo { background: var(--surface); color: var(--muted); border: 1px solid var(--border); padding: 14px 16px; }
-    .act-undo:disabled { opacity: 0.4; cursor: not-allowed; }
+    .act-btn:active:not(:disabled) { opacity: 0.85; }
+    .act-skip { background: transparent; color: var(--ink-body); border: 1px solid var(--border-strong); }
+    .act-skip:hover { background: var(--surface-soft); border-color: var(--ink); }
+    .act-save { background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent); }
+    .act-save:hover { background: #5a2f22; border-color: #5a2f22; }
+    .act-undo { background: transparent; color: var(--muted); border: 1px solid var(--border); padding: 12px 14px; font-weight: 500; }
+    .act-undo:hover:not(:disabled) { color: var(--ink); border-color: var(--border-strong); }
+    .act-undo:disabled { opacity: 0.35; cursor: not-allowed; }
 
     /* Review Screen */
     .review-list {
       flex: 1;
       overflow-y: auto;
       min-height: 0;
-      margin: 10px 0 12px;
+      margin: 6px 0 12px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
     }
 
     .review-item {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px;
+      border-radius: var(--radius);
+      padding: 14px 16px;
     }
 
     .review-item-head {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
+      align-items: center;
       gap: 8px;
       margin-bottom: 6px;
     }
 
+    .review-title {
+      font-family: var(--ff-serif);
+      font-weight: 600;
+      font-size: 1rem;
+      line-height: 1.35;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+
     .review-remove {
-      border: none;
-      background: var(--skip-soft);
-      color: #dc2626;
-      border-radius: 8px;
-      padding: 4px 9px;
-      font-weight: 700;
-      font-size: 0.8rem;
+      border: 1px solid var(--border-strong);
+      background: transparent;
+      color: var(--skip);
+      border-radius: 2px;
+      padding: 3px 9px;
+      font-weight: 500;
+      font-size: 0.76rem;
       cursor: pointer;
     }
+
+    .review-remove:hover { background: var(--skip-soft); border-color: var(--skip); }
 
     /* Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(24, 24, 27, 0.55);
+      background: rgba(30, 27, 24, 0.48);
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 18px;
+      padding: 16px;
       z-index: 50;
     }
 
@@ -497,49 +738,70 @@
 
     .modal {
       width: 100%;
-      max-width: 430px;
+      max-width: 440px;
       background: var(--surface);
-      border-radius: 22px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
       padding: 22px;
-      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.22);
+      box-shadow: 0 18px 40px rgba(30, 27, 24, 0.18);
       max-height: 90dvh;
       overflow-y: auto;
     }
 
-    .modal h2 { margin: 0 0 8px; font-size: 1.15rem; }
+    .modal h2 {
+      font-family: var(--ff-serif);
+      margin: 0 0 8px;
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
 
     .field { margin-bottom: 14px; }
 
     .field label {
       display: block;
-      font-size: 0.82rem;
-      font-weight: 700;
+      font-size: 0.75rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      font-weight: 600;
       color: var(--muted);
       margin-bottom: 5px;
     }
 
     .field input, .field select {
       width: 100%;
-      padding: 11px 12px;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      font-size: 0.94rem;
-      background: var(--surface-soft);
+      padding: 10px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      font-size: 0.9rem;
+      background: var(--bg);
       color: var(--ink);
+      outline: none;
+    }
+
+    .field input:focus, .field select:focus {
+      border-color: var(--accent);
+      background: var(--surface);
+    }
+
+    .modal-divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 18px 0;
     }
 
     /* Toast & Loading */
     .toast {
       position: fixed;
-      bottom: 24px;
+      bottom: 22px;
       left: 50%;
-      transform: translateX(-50%) translateY(20px);
-      background: #18181b;
-      color: #ffffff;
-      padding: 10px 16px;
-      border-radius: 999px;
-      font-size: 0.88rem;
-      font-weight: 600;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--ink);
+      color: var(--surface);
+      padding: 9px 16px;
+      border-radius: 2px;
+      font-size: 0.84rem;
+      font-weight: 500;
       opacity: 0;
       pointer-events: none;
       transition: all 0.2s ease;
@@ -553,18 +815,18 @@
     .loading-box { text-align: center; padding: 36px 20px; }
 
     .spinner {
-      width: 38px;
-      height: 38px;
-      border: 4px solid var(--border);
+      width: 28px;
+      height: 28px;
+      border: 2px solid var(--border);
       border-top-color: var(--accent);
       border-radius: 50%;
       margin: 0 auto 14px;
-      animation: spin 0.8s linear infinite;
+      animation: spin 0.85s linear infinite;
     }
 
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    .muted-note { font-size: 0.83rem; color: var(--muted); line-height: 1.45; }
+    .muted-note { font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
   </style>
 </head>
 <body>
@@ -572,27 +834,30 @@
     <header class="topbar">
       <div class="brand">
         <img src="./icon.svg" alt="PaperSwipe" />
-        <span>PaperSwipe</span>
+        <div class="brand-text">
+          <span class="brand-title">Paper Swipe</span>
+          <span class="brand-sub">Điểm tin học thuật</span>
+        </div>
       </div>
-      <div style="display:flex; gap:8px;">
+      <div class="topbar-actions">
         <button id="btnRefresh" class="icon-btn" type="button" title="Làm mới">↻</button>
-        <button id="btnSettings" class="icon-btn" type="button">⚙ Cài đặt</button>
+        <button id="btnSettings" class="icon-btn" type="button">Cài đặt</button>
       </div>
     </header>
 
     <!-- SCREEN 1: HOME -->
     <main id="screenHome" class="screen active">
       <div id="resumeBanner" class="resume-banner" style="display:none;">
-        <h3 id="resumeHeading">Có phiên đang lướt dở</h3>
+        <h3 id="resumeHeading">Phiên đang đọc dở</h3>
         <p id="resumeText"></p>
-        <button id="btnResume" class="primary-btn" type="button" style="padding:12px;">Tiếp tục lướt</button>
-        <button id="btnLoadCloudDraft" class="secondary-btn" type="button" style="display:none; padding:10px; font-size:0.86rem;"></button>
-        <button id="btnDiscardDraft" class="secondary-btn" type="button" style="padding:9px; font-size:0.84rem;">Hủy phiên nháp này</button>
+        <button id="btnResume" class="primary-btn" type="button" style="padding:11px;">Tiếp tục lướt</button>
+        <button id="btnLoadCloudDraft" class="secondary-btn" type="button" style="display:none; padding:9px; font-size:0.84rem;"></button>
+        <button id="btnDiscardDraft" class="secondary-btn" type="button" style="padding:9px; font-size:0.82rem; color:var(--muted);">Hủy phiên nháp này</button>
       </div>
 
       <div class="home-card">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
-          <span style="font-weight:700; font-size:1rem;">Hàng đợi (JST)</span>
+        <div class="section-head">
+          <span class="section-title">Hàng đợi (JST)</span>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <span id="oaBadge" class="badge oa">OpenAlex</span>
             <span id="connBadge" class="badge">Đang kiểm tra…</span>
@@ -615,26 +880,27 @@
             <div class="stat-label">Còn trong hàng đợi</div>
             <div id="statPending" class="stat-val">— ngày</div>
           </div>
-          <div class="stat-box wide" style="padding:10px 13px;">
-            <div>
-              <div class="stat-label" style="margin-bottom:2px;">Nguồn quét hiện tại</div>
-              <div id="statSourceMode" style="font-size:0.9rem; font-weight:700;">—</div>
+          <div class="stat-box wide">
+            <div style="min-width:0;">
+              <div class="stat-label">Nguồn quét hiện tại</div>
+              <div id="statSourceMode" class="stat-mode">—</div>
+              <div id="statWatchLine" class="stat-watch-line"></div>
             </div>
-            <span id="statJournals" class="badge">— báo</span>
+            <span id="statJournals" class="badge">— tạp chí</span>
           </div>
         </div>
       </div>
 
       <div id="homeActionBox" class="home-card">
-        <div class="stat-label" style="margin-bottom:6px;">Lượt scan tiếp theo trong queue</div>
-        <div id="nextQueueTitle" style="font-size:1.2rem; font-weight:800; margin-bottom:6px;">—</div>
+        <div class="stat-label" style="margin-bottom:6px;">Lượt quét tiếp theo</div>
+        <div id="nextQueueTitle" class="next-queue-title">—</div>
         <p id="nextQueueSub" class="muted-note" style="margin:0 0 16px;">Kết nối backend để kiểm tra ngày tiếp theo.</p>
         <button id="btnScanNext" class="primary-btn" type="button" disabled>Scan ngày tiếp theo</button>
       </div>
 
       <div id="homeLoading" class="home-card loading-box" style="display:none;">
         <div class="spinner"></div>
-        <div style="font-weight:700; margin-bottom:6px;" id="loadingTitle">Đang kéo bài & tải abstract…</div>
+        <div style="font-family:var(--ff-serif); font-weight:600; font-size:1.02rem; margin-bottom:6px;" id="loadingTitle">Đang kéo bài và tải tóm tắt…</div>
         <div class="muted-note">Thường mất vài giây. Vui lòng giữ màn hình sáng.</div>
       </div>
     </main>
@@ -642,38 +908,38 @@
     <!-- SCREEN 2: SWIPE DECK -->
     <section id="screenSwipe" class="screen">
       <div class="deck-header">
-        <button id="btnBackHome" class="icon-btn" type="button" style="padding:6px 10px;">← Thoát</button>
+        <button id="btnBackHome" class="icon-btn" type="button" style="padding:5px 10px;">← Thoát</button>
         <div class="progress-wrap"><div id="progressFill" class="progress-fill"></div></div>
         <span id="deckCounter" class="paper-id">0 / 0</span>
         <span id="savedCounter" class="badge ok">Lưu: 0</span>
       </div>
 
       <div class="deck-toolbar">
-        <button id="btnMidSave" class="tool-btn" type="button">💾 Lưu giữa chừng</button>
-        <button id="btnShuffleDeck" class="tool-btn" type="button">🔀 Trộn ngẫu nhiên</button>
+        <button id="btnMidSave" class="tool-btn" type="button">Lưu giữa chừng</button>
+        <button id="btnShuffleDeck" class="tool-btn" type="button">Trộn ngẫu nhiên</button>
       </div>
 
       <div class="deck-banners">
-        <span id="truncatedBanner" class="badge warn" style="display:none;">Ngày đầu tháng nhiều bài — đã giới hạn 200 bài OpenAlex</span>
+        <span id="truncatedBanner" class="badge warn" style="display:none;">Ngày đầu tháng nhiều bài — đã giới hạn 200 bài tạp chí</span>
       </div>
 
       <div id="deckStage" class="deck-stage"></div>
 
       <div class="actions-bar">
-        <button id="btnSkip" class="act-btn act-skip" type="button">✕ Bỏ qua</button>
-        <button id="btnUndo" class="act-btn act-undo" type="button" disabled>↩ Undo</button>
-        <button id="btnSave" class="act-btn act-save" type="button">♥ Lưu</button>
+        <button id="btnSkip" class="act-btn act-skip" type="button">Bỏ qua</button>
+        <button id="btnUndo" class="act-btn act-undo" type="button" disabled>Hoàn tác</button>
+        <button id="btnSave" class="act-btn act-save" type="button">Lưu bài</button>
       </div>
     </section>
 
     <!-- SCREEN 3: REVIEW & COMMIT -->
     <section id="screenReview" class="screen">
       <div class="home-card" style="padding:16px; margin-bottom:8px;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <h2 id="reviewHeading" style="margin:0; font-size:1.1rem;">Hoàn tất ngày —</h2>
-          <button id="btnReviewUndo" class="icon-btn" type="button" style="padding:6px 10px; font-size:0.82rem;">↩ Quay lại lướt</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <h2 id="reviewHeading" style="font-family:var(--ff-serif); margin:0; font-size:1.12rem; font-weight:600;">Hoàn tất ngày —</h2>
+          <button id="btnReviewUndo" class="icon-btn" type="button" style="padding:5px 10px; font-size:0.78rem;">← Quay lại</button>
         </div>
-        <p id="reviewSummary" class="muted-note" style="margin:6px 0 0;"></p>
+        <p id="reviewSummary" class="muted-note" style="margin:6px 0 0; font-variant-numeric:tabular-nums;"></p>
       </div>
 
       <div id="reviewList" class="review-list"></div>
@@ -688,10 +954,10 @@
   <div id="midSaveModal" class="modal-backdrop">
     <div class="modal">
       <h2>Lưu tiến độ giữa chừng</h2>
-      <p id="midSaveSummary" style="margin:0 0 10px; font-weight:600; font-size:0.94rem;"></p>
-      <p class="muted-note" style="margin:0 0 16px;">Mỗi lần quẹt đều đã tự lưu trên máy này. Bạn có thể lưu tạm lên Google Sheet (tab ẩn <code>Session_Draft</code>) để đổi máy lướt tiếp, hoặc ghi ngay các bài đã chọn vào tab <code>Daily_Papers</code> mà không bị trùng.</p>
-      <button id="btnCloudSaveOnly" class="primary-btn" type="button" style="padding:13px; margin-bottom:10px;">☁ Lưu tạm lên Cloud &amp; Thoát</button>
-      <button id="btnCloudFlushSave" class="primary-btn save-green" type="button" style="padding:13px;">📥 Ghi ngay vào Sheet &amp; Lưu tạm</button>
+      <p id="midSaveSummary" style="margin:0 0 10px; font-weight:500; font-size:0.9rem; font-variant-numeric:tabular-nums;"></p>
+      <p class="muted-note" style="margin:0 0 16px;">Mỗi lần quẹt đều đã tự lưu trên máy này. Bạn có thể lưu tạm lên Google Sheet (tab ẩn <code>Session_Draft</code>) để đổi máy đọc tiếp, hoặc ghi ngay các bài đã chọn vào tab <code>Daily_Papers</code> mà không bị trùng.</p>
+      <button id="btnCloudSaveOnly" class="primary-btn" type="button" style="padding:12px; margin-bottom:8px;">Lưu tạm lên Cloud &amp; Thoát</button>
+      <button id="btnCloudFlushSave" class="primary-btn save-green" type="button" style="padding:12px;">Ghi ngay vào Sheet &amp; Lưu tạm</button>
       <button id="btnCloseMidSave" class="secondary-btn" type="button">Quay lại lướt tiếp</button>
     </div>
   </div>
@@ -699,8 +965,8 @@
   <!-- SETTINGS MODAL -->
   <div id="settingsModal" class="modal-backdrop">
     <div class="modal">
-      <h2>Cài đặt kết nối & Nguồn quét</h2>
-      <p class="muted-note" style="margin-top:0;">URL và mã PIN chỉ lưu trên điện thoại này. Chế độ nguồn và số năm OpenAlex lưu trực tiếp vào tab <code>Queue_State</code> trên Sheet.</p>
+      <h2>Cài đặt kết nối &amp; nguồn quét</h2>
+      <p class="muted-note" style="margin-top:0;">URL và mã PIN chỉ lưu trên máy này. Chế độ nguồn và số năm OpenAlex lưu trực tiếp vào tab <code>Queue_State</code> trên Sheet. Danh sách tác giả và từ khóa theo dõi chỉnh trong tab <code>Watch_List</code>.</p>
 
       <div class="field">
         <label for="inpUrl">Apps Script Web App URL (/exec)</label>
@@ -712,16 +978,16 @@
         <input id="inpPin" type="password" inputmode="numeric" placeholder="Nhập mã PIN" />
       </div>
 
-      <button id="btnSaveSettings" class="primary-btn" type="button" style="padding:13px;">Lưu & Kiểm tra kết nối</button>
+      <button id="btnSaveSettings" class="primary-btn" type="button" style="padding:12px;">Lưu &amp; Kiểm tra kết nối</button>
 
-      <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
+      <hr class="modal-divider" />
 
       <div class="field">
         <label for="selSourceMode">Chế độ nguồn quét</label>
         <select id="selSourceMode">
-          <option value="openalex_and_gmail">OpenAlex (Journal_List) + Toàn bộ Gmail Paper</option>
-          <option value="openalex_and_scholar">OpenAlex (Journal_List) + Chỉ Google Scholar</option>
-          <option value="openalex_only">Chỉ OpenAlex (Journal_List) — Không đụng Gmail</option>
+          <option value="openalex_only">Chỉ OpenAlex (Tạp chí + Tác giả &amp; Từ khóa) — Không đụng Gmail</option>
+          <option value="openalex_and_scholar">OpenAlex + Chỉ Google Scholar</option>
+          <option value="openalex_and_gmail">OpenAlex + Toàn bộ Gmail Paper</option>
         </select>
       </div>
 
@@ -733,10 +999,10 @@
       <div class="field">
         <label for="inpPointer">Ngày gần nhất đã duyệt xong (YYYY-MM-DD)</label>
         <input id="inpPointer" type="date" />
-        <p class="muted-note" style="margin:6px 0 0;">Ví dụ: đặt <code>2026-12-08</code> để lượt scan tiếp theo là ngày <code>09/12</code>.</p>
+        <p class="muted-note" style="margin:6px 0 0;">Ví dụ: đặt <code>2026-12-08</code> để lượt quét tiếp theo là ngày <code>09/12</code>.</p>
       </div>
 
-      <button id="btnApplySheetSettings" class="primary-btn" type="button" style="padding:13px; background:#0f172a;">Cập nhật cấu hình lên Google Sheet</button>
+      <button id="btnApplySheetSettings" class="primary-btn ink-btn" type="button" style="padding:12px;">Cập nhật cấu hình lên Google Sheet</button>
       <button id="btnCloseSettings" class="secondary-btn" type="button">Đóng</button>
     </div>
   </div>
@@ -751,7 +1017,7 @@
       var STORAGE_DRAFT = 'paperSwipe_draft_v2';
 
       var MODE_LABELS = {
-        openalex_only: 'Chỉ OpenAlex (0 đụng Gmail)',
+        openalex_only: 'Chỉ OpenAlex (Tạp chí + Theo dõi)',
         openalex_and_scholar: 'OpenAlex + Chỉ Google Scholar',
         openalex_and_gmail: 'OpenAlex + Toàn bộ Gmail Paper'
       };
@@ -782,6 +1048,7 @@
         statPending: document.getElementById('statPending'),
         statSourceMode: document.getElementById('statSourceMode'),
         statJournals: document.getElementById('statJournals'),
+        statWatchLine: document.getElementById('statWatchLine'),
         homeActionBox: document.getElementById('homeActionBox'),
         homeLoading: document.getElementById('homeLoading'),
         loadingTitle: document.getElementById('loadingTitle'),
@@ -935,10 +1202,20 @@
         el.statTodayCount.textContent = st.scans_completed_today + ' lượt';
         el.statPending.textContent = st.pending_days_count + ' ngày';
         el.statSourceMode.textContent = (MODE_LABELS[st.source_mode] || st.source_mode) + ' (' + (st.openalex_lookback_years || 5) + ' năm)';
-        el.statJournals.textContent = (st.active_journal_count || 0) + ' báo bật';
+        el.statJournals.textContent = (st.active_journal_count || 0) + ' tạp chí';
+        if (el.statWatchLine) {
+          var auCnt = Number(st.active_author_count) || 0;
+          var kwCnt = Number(st.active_keyword_count) || 0;
+          if (auCnt > 0 || kwCnt > 0) {
+            el.statWatchLine.textContent = 'Theo dõi thêm: ' + auCnt + ' tác giả · ' + kwCnt + ' từ khóa';
+            el.statWatchLine.style.display = 'block';
+          } else {
+            el.statWatchLine.style.display = 'none';
+          }
+        }
 
         el.inpPointer.value = st.last_completed_date;
-        el.selSourceMode.value = st.source_mode || 'openalex_and_gmail';
+        el.selSourceMode.value = st.source_mode || 'openalex_only';
         el.inpLookback.value = st.openalex_lookback_years || 5;
 
         el.oaBadge.textContent = st.has_openalex_key ? 'OpenAlex Key OK' : 'OpenAlex Free';
@@ -1067,7 +1344,7 @@
           var remaining = Math.max(0, s.cards.length - s.index);
           var counts = countSavedBreakdown(s.saved);
           el.resumeBanner.style.display = 'block';
-          el.resumeHeading.textContent = 'Có phiên đang lướt dở';
+          el.resumeHeading.textContent = 'Phiên đang đọc dở';
           var txt = 'Ngày ' + fmtDateVi(s.queue_date) + ' (mã ' + s.extraction_code + ') — đã lướt ' + s.index + '/' + s.cards.length + ' thẻ (còn ' + remaining + '), đã chọn lưu ' + counts.total + ' bài';
           if (counts.flushed > 0) txt += ' (đã ghi Sheet ' + counts.flushed + ' bài)';
           el.resumeText.textContent = txt + '.';
@@ -1076,19 +1353,19 @@
 
           if (cd && (cd.queue_date !== s.queue_date || cd.index > s.index)) {
             el.btnLoadCloudDraft.style.display = 'block';
-            el.btnLoadCloudDraft.textContent = '☁ Tải bản lưu mới hơn từ Cloud (' + cd.index + '/' + cd.total_cards + ')';
+            el.btnLoadCloudDraft.textContent = 'Tải bản lưu mới hơn từ Cloud (' + cd.index + '/' + cd.total_cards + ')';
           } else {
             el.btnLoadCloudDraft.style.display = 'none';
           }
         } else if (cd) {
           var cdRemaining = Math.max(0, cd.total_cards - cd.index);
           el.resumeBanner.style.display = 'block';
-          el.resumeHeading.textContent = '☁ Có phiên lưu tạm trên Cloud';
+          el.resumeHeading.textContent = 'Có phiên lưu tạm trên Cloud';
           var cdTxt = 'Ngày ' + fmtDateVi(cd.queue_date) + ' (mã ' + cd.extraction_code + ') — đã lướt ' + cd.index + '/' + cd.total_cards + ' thẻ (còn ' + cdRemaining + '), đã chọn lưu ' + cd.saved_count + ' bài';
           if (cd.flushed_count > 0) cdTxt += ' (đã ghi Sheet ' + cd.flushed_count + ' bài)';
           if (cd.updated_at_jst) cdTxt += ' • Lưu lúc ' + cd.updated_at_jst + ' JST';
           el.resumeText.textContent = cdTxt + '.';
-          el.btnResume.textContent = '☁ Tải & Tiếp tục lướt';
+          el.btnResume.textContent = 'Tải & Tiếp tục lướt';
           el.btnResume.dataset.mode = 'cloud';
           el.btnLoadCloudDraft.style.display = 'none';
         } else {
@@ -1160,6 +1437,7 @@
             queue_date: res.queue_date,
             extraction_code: res.extraction_code,
             target_email_date: res.target_email_date,
+            latest_scan_year: Number(res.latest_scan_year) || Number(String(res.target_email_date || res.queue_date || '').slice(0, 4)) || null,
             source_mode: res.source_mode,
             openalex_lookback_years: res.openalex_lookback_years,
             openalex_truncated: Boolean(res.openalex_truncated),
@@ -1172,7 +1450,9 @@
           };
           saveDraft(sess);
           if (res.auto_resolved_journals > 0) {
-            showToast('Đã tự tìm được OpenAlex ID cho ' + res.auto_resolved_journals + ' báo mới thêm!');
+            showToast('Đã tự tìm mã OpenAlex cho ' + res.auto_resolved_journals + ' tạp chí mới thêm.');
+          } else if (res.auto_resolved_authors > 0) {
+            showToast('Đã tự tìm mã OpenAlex cho ' + res.auto_resolved_authors + ' tác giả mới thêm.');
           }
           if (sess.cards.length === 0) {
             openReview();
@@ -1230,15 +1510,62 @@
 
       function originBadgeClass(origin) {
         if (!origin) return 'badge oa';
+        if (origin.indexOf('Tác giả') !== -1 || origin.indexOf('Từ khóa') !== -1) return 'badge watch';
         if (origin.indexOf('Gmail') !== -1 && origin.indexOf('OpenAlex') === -1) return 'badge gm';
         if (origin.indexOf('+') !== -1) return 'badge';
         return 'badge oa';
+      }
+
+      function formatOriginLabel(origin) {
+        return String(origin || 'OpenAlex').replace(/\s*\+\s*/g, ' · ');
+      }
+
+      var STAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4l2.92 5.92 6.53.95-4.72 4.6 1.11 6.5L12 17.3l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.4z"/></svg>';
+
+      function getLatestScanYear(sess) {
+        if (sess && Number(sess.latest_scan_year) > 0) return Number(sess.latest_scan_year);
+        var ref = (sess && (sess.target_email_date || sess.queue_date)) || '';
+        var y = Number(String(ref).slice(0, 4));
+        return y > 0 ? y : new Date().getFullYear();
+      }
+
+      function getCardStarInfo(card, sess) {
+        if (!card) return null;
+        var yr = Number(card.year) || 0;
+        var latestYr = getLatestScanYear(sess);
+        if (card.is_starred) {
+          return {
+            year: yr || latestYr,
+            reason: String(card.star_reason || '').trim() || 'Bài mới nổi bật'
+          };
+        }
+        if (!yr || yr < latestYr) return null;
+        var topJ = Boolean(card.is_top_journal);
+        var topA = Boolean(card.is_top_author) || String(card.origin || '').indexOf('Tác giả') !== -1;
+        if (!topJ && !topA) return null;
+        return {
+          year: yr,
+          reason: (topJ && topA) ? 'Tạp chí T1 · Tác giả theo dõi' : (topJ ? 'Tạp chí T1' : 'Tác giả theo dõi')
+        };
       }
 
       function buildCardEl(card, isUnder) {
         var div = document.createElement('div');
         div.className = 'swipe-card' + (isUnder ? ' under' : '');
         var originLabel = card.origin || 'OpenAlex';
+        var originDisplay = formatOriginLabel(originLabel);
+        var watchMatch = String(card.watch_match || '').trim();
+        var watchHtml = watchMatch ? '<div class="card-watch">Theo dõi: ' + escapeHtml(watchMatch) + '</div>' : '';
+        var starInfo = getCardStarInfo(card, state.session);
+        var starTip = starInfo ? (starInfo.year + ' · ' + starInfo.reason) : '';
+        var yearHtml = starInfo
+          ? '<span class="card-year is-starred" title="' + escapeHtml(starTip) + '">' +
+              (isUnder
+                ? '<span class="star-mark" aria-hidden="true">' + STAR_SVG + '</span>'
+                : '<button class="star-mark" type="button" title="' + escapeHtml(starTip) + '" aria-label="Bài nổi bật: ' + escapeHtml(starTip) + '" data-star-tip="' + escapeHtml(starTip) + '">' + STAR_SVG + '</button>') +
+              escapeHtml(card.year || '') +
+            '</span>'
+          : '<span class="card-year">' + escapeHtml(card.year || '') + '</span>';
         var fullAbstract = String(card.abstract || '').trim();
         var summaryText = String(card.summary || '').trim();
         var isGenericPlaceholder = /^(?:Published in .+\(\d{4}\)\.|Alert email from .+|Google Scholar alert \(\d{4}\)\.)$/i.test(summaryText);
@@ -1248,18 +1575,20 @@
             '<div class="card-abstract">' + escapeHtml(isUnder ? abstractBody.slice(0, 320) : abstractBody) + '</div>'
           : '<p class="card-no-abstract">Không có abstract từ nguồn dữ liệu.</p>';
         div.innerHTML =
-          '<div class="stamp save">LƯU</div>' +
-          '<div class="stamp skip">BỎ QUA</div>' +
+          '<div class="stamp save">Lưu bài</div>' +
+          '<div class="stamp skip">Bỏ qua</div>' +
           '<div class="card-meta">' +
             '<span class="paper-id">' + escapeHtml(card.paper_id) + '</span>' +
-            '<div style="display:flex; gap:6px; align-items:center;">' +
-              '<span class="' + originBadgeClass(originLabel) + '">' + escapeHtml(originLabel) + '</span>' +
-              '<span class="badge">' + escapeHtml(card.year || '') + '</span>' +
+            '<div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">' +
+              '<span class="' + originBadgeClass(originLabel) + '">' + escapeHtml(originDisplay) + '</span>' +
+              yearHtml +
             '</div>' +
           '</div>' +
           '<div class="card-body">' +
+            watchHtml +
             '<div class="card-source">' + escapeHtml(card.source) + '</div>' +
             '<h2 class="card-title">' + escapeHtml(card.title) + '</h2>' +
+            '<div class="card-rule"></div>' +
             bodyHtml +
           '</div>' +
           (isUnder ? '' :
@@ -1268,6 +1597,13 @@
             '</div>');
 
         if (!isUnder) {
+          var starBtn = div.querySelector('.star-mark[data-star-tip]');
+          if (starBtn) {
+            starBtn.addEventListener('click', function(ev) {
+              ev.stopPropagation();
+              showToast(starBtn.getAttribute('data-star-tip') || '');
+            });
+          }
           var noteInp = div.querySelector('#activeNoteInput');
           if (noteInp) {
             noteInp.addEventListener('pointerdown', function(ev) { ev.stopPropagation(); });
@@ -1321,8 +1657,8 @@
           }
           if (axis !== 'x') return;
 
-          var rot = dx * 0.045;
-          cardEl.style.transform = 'translate3d(' + dx + 'px, ' + (dy * 0.2) + 'px, 0) rotate(' + rot + 'deg)';
+          var rot = dx * 0.014;
+          cardEl.style.transform = 'translate3d(' + dx + 'px, ' + (dy * 0.08) + 'px, 0) rotate(' + rot + 'deg)';
           var ratio = Math.min(1, Math.abs(dx) / 95);
           if (dx > 12) {
             stampSave.style.opacity = ratio;
@@ -1363,9 +1699,9 @@
 
       function flingCard(cardEl, decision) {
         var outX = decision === 'save' ? window.innerWidth + 180 : -(window.innerWidth + 180);
-        var rot = decision === 'save' ? 18 : -18;
+        var rot = decision === 'save' ? 4.5 : -4.5;
         cardEl.classList.add('animating');
-        cardEl.style.transform = 'translate3d(' + outX + 'px, 24px, 0) rotate(' + rot + 'deg)';
+        cardEl.style.transform = 'translate3d(' + outX + 'px, 8px, 0) rotate(' + rot + 'deg)';
         cardEl.style.opacity = '0';
         setTimeout(function() {
           commitSwipeDecision(decision);
@@ -1389,14 +1725,21 @@
         card._draftNote = noteText;
 
         if (decision === 'save') {
-          s.saved.push({
+          var savedStar = getCardStarInfo(card, s);
+          var savedObj = {
             paper_id: card.paper_id,
             title: card.title,
             source: card.source,
             summary: String(card.abstract || '').trim() || String(card.summary || '').trim(),
             note: noteText,
             flushed: false
-          });
+          };
+          if (card.year) savedObj.year = card.year;
+          if (savedStar) {
+            savedObj.is_starred = true;
+            savedObj.star_reason = savedStar.reason;
+          }
+          s.saved.push(savedObj);
         }
         s.history.push({ index: s.index, decision: decision, paper_id: card.paper_id });
         s.index += 1;
@@ -1472,7 +1815,7 @@
         if (counts.pending > 0) {
           el.btnCloudFlushSave.disabled = false;
           el.btnCloudFlushSave.style.display = 'block';
-          el.btnCloudFlushSave.textContent = '📥 Ghi ngay ' + counts.pending + ' bài vào Sheet & Lưu tạm';
+          el.btnCloudFlushSave.textContent = 'Ghi ngay ' + counts.pending + ' bài vào Sheet & Lưu tạm';
         } else {
           el.btnCloudFlushSave.style.display = 'none';
         }
@@ -1514,11 +1857,11 @@
         } finally {
           el.btnCloudSaveOnly.disabled = false;
           el.btnCloudFlushSave.disabled = false;
-          el.btnCloudSaveOnly.textContent = '☁ Lưu tạm lên Cloud & Thoát';
+          el.btnCloudSaveOnly.textContent = 'Lưu tạm lên Cloud & Thoát';
           var latestPending = state.session ? countSavedBreakdown(state.session.saved).pending : 0;
           el.btnCloudFlushSave.textContent = latestPending > 0
-            ? '📥 Ghi ngay ' + latestPending + ' bài vào Sheet & Lưu tạm'
-            : '📥 Ghi ngay vào Sheet & Lưu tạm';
+            ? 'Ghi ngay ' + latestPending + ' bài vào Sheet & Lưu tạm'
+            : 'Ghi ngay vào Sheet & Lưu tạm';
         }
       }
 
@@ -1534,11 +1877,15 @@
         var skippedCount = Math.max(0, s.cards.length - s.saved.length);
         var emailCount = s.all_scanned_message_ids ? s.all_scanned_message_ids.length : 0;
         var oaCnt = (s.counts && s.counts.openalex_articles) || 0;
+        var wtCnt = (s.counts && s.counts.watch_articles) || 0;
         var gmCnt = (s.counts && s.counts.gmail_articles) || 0;
+        var srcBits = ['Tạp chí ' + oaCnt];
+        if (wtCnt > 0) srcBits.push('Theo dõi ' + wtCnt);
+        if (gmCnt > 0) srcBits.push('Gmail ' + gmCnt);
 
         var summaryParts = [
-          'Lưu ' + counts.total + (counts.flushed > 0 ? ' (đã ghi ' + counts.flushed + ', chờ ghi ' + counts.pending + ')' : '') + ' • Bỏ qua ' + skippedCount,
-          'Nguồn: OpenAlex ' + oaCnt + ' • Gmail ' + gmCnt
+          'Lưu ' + counts.total + (counts.flushed > 0 ? ' (đã ghi ' + counts.flushed + ', chờ ghi ' + counts.pending + ')' : '') + ' · Bỏ qua ' + skippedCount,
+          'Nguồn: ' + srcBits.join(' · ')
         ];
         if (emailCount > 0) {
           summaryParts.push('Sẽ dọn ' + emailCount + ' email vào Trash');
@@ -1546,7 +1893,7 @@
           summaryParts.push('Không dọn email nào');
         }
         if (s.openalex_truncated) {
-          summaryParts.push('⚠ OpenAlex đã chạm ngưỡng 200 bài ngày đầu tháng');
+          summaryParts.push('OpenAlex đã chạm ngưỡng 200 bài trong ngày này');
         }
         el.reviewSummary.textContent = summaryParts.join(' • ');
 
@@ -1566,15 +1913,20 @@
             var isFlushed = Boolean(item.flushed);
             var box = document.createElement('div');
             box.className = 'review-item';
+            var revStarHtml = '';
+            if (item.is_starred) {
+              var revTip = (item.year ? item.year + ' · ' : '') + (item.star_reason || 'Bài mới nổi bật');
+              revStarHtml = '<span class="star-mark" style="cursor:default;" title="' + escapeHtml(revTip) + '" aria-label="Bài nổi bật: ' + escapeHtml(revTip) + '">' + STAR_SVG + '</span>';
+            }
             box.innerHTML =
               '<div class="review-item-head">' +
-                '<span class="paper-id">' + escapeHtml(item.paper_id) + '</span>' +
+                '<span class="review-id-group"><span class="paper-id">' + escapeHtml(item.paper_id) + '</span>' + revStarHtml + '</span>' +
                 (isFlushed
-                  ? '<span class="badge ok">✓ Đã ghi Sheet</span>'
-                  : '<button class="review-remove" type="button" data-idx="' + i + '">✕ Bỏ lưu</button>') +
+                  ? '<span class="badge ok">Đã ghi Sheet</span>'
+                  : '<button class="review-remove" type="button" data-idx="' + i + '">Bỏ lưu</button>') +
               '</div>' +
               '<div class="card-source" style="margin-bottom:4px; font-size:0.8rem;">' + escapeHtml(item.source) + '</div>' +
-              '<div style="font-weight:700; font-size:0.95rem; line-height:1.35; margin-bottom:8px;">' + escapeHtml(item.title) + '</div>' +
+              '<div class="review-title">' + escapeHtml(item.title) + '</div>' +
               '<input class="note-input" type="text" placeholder="Ghi chú (tuỳ chọn)…" value="' + escapeHtml(item.note || '') + '" data-note-idx="' + i + '"' + (isFlushed ? ' readonly' : '') + ' />';
             el.reviewList.appendChild(box);
           });
@@ -1658,7 +2010,7 @@
         el.inpPin.value = state.cfg.pin || '';
         if (state.serverStatus) {
           el.inpPointer.value = state.serverStatus.last_completed_date || '';
-          el.selSourceMode.value = state.serverStatus.source_mode || 'openalex_and_gmail';
+          el.selSourceMode.value = state.serverStatus.source_mode || 'openalex_only';
           el.inpLookback.value = state.serverStatus.openalex_lookback_years || 5;
         }
         el.settingsModal.classList.add('open');
@@ -1729,6 +2081,8 @@
       el.btnRefresh.addEventListener('click', refreshStatus);
       el.btnSettings.addEventListener('click', openSettings);
       el.btnCloseSettings.addEventListener('click', closeSettings);
+      el.settingsModal.addEventListener('click', function(ev) { if (ev.target === el.settingsModal) closeSettings(); });
+      el.midSaveModal.addEventListener('click', function(ev) { if (ev.target === el.midSaveModal) closeMidSaveModal(); });
       el.btnSaveSettings.addEventListener('click', saveAndTestSettings);
       el.btnApplySheetSettings.addEventListener('click', applySheetSettings);
       el.btnScanNext.addEventListener('click', startScanNext);
@@ -1771,6 +2125,10 @@
       el.btnCommit.addEventListener('click', commitCurrentDay);
 
       document.addEventListener('keydown', function(ev) {
+        if (ev.key === 'Escape') {
+          if (el.settingsModal.classList.contains('open')) { closeSettings(); return; }
+          if (el.midSaveModal.classList.contains('open')) { closeMidSaveModal(); return; }
+        }
         if (!el.screenSwipe.classList.contains('active')) return;
         if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
         if (ev.key === 'ArrowLeft') triggerButtonSwipe('skip');
